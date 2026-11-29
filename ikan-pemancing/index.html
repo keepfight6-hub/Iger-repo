@@ -9,9 +9,9 @@ gaya.md — "Ikan Pemancing Bucin" (racikan: sejarah-3d × kartun-cutout)
 - Palet   : navy #050B18 · laut #0A1A2E · kabut teal #2A5A70 · lampu #FFC86B · dingin #7FE3FF · betina plum #5B4A6E · jantan krem #E7C9B5
 - Tekstur : salju laut (marine snow) 3D, kabut bergulung 3 lapis, bloom, god-ray, DOF, split-tone teal/hangat, vinyet, grain film
 - Tokoh   : papan kertas cutout 2D — garis cokelat tua tebal, cel 2 tingkat, mata titik, ekspresi datar (deadpan), pipi pink
-- Teks    : tanpa subtitle; hanya onomatope Fredoka 700 kuning (gaya cutout)
+- Teks    : TANPA tulisan apa pun di layar (tanpa subtitle, tanpa onomatope)
 - Transisi: potong langsung (hard cut) antar shot
-- Tanda tangan gerak: jantan gepeng-mantul saat menggigit + "HAP!" + partikel
+- Tanda tangan gerak: jantan gepeng-mantul saat menggigit + garis kejut radial + partikel
 -->
 <style>
 :root{--bg:#04070f;--panel:#0d1626;--fg:#e8eef5;--muted:#8aa0b6;--accent:#ffc86b;--err:#c0392b;color-scheme:dark}
@@ -252,7 +252,7 @@ function shot(t,S){
     if(t>=WAKTU.gigit)S.jantan=bw.clone().add(V(.36,.02,.13));}
   S.bw=bw;return S;}
 
-/* ==== [7] EFEK 2D (gelembung, garis laju, HAP!, hati) */
+/* ==== [7] EFEK 2D (gelembung, garis laju, garis kejut, hati) */
 const proj=p=>{const v=p.clone().project(cam);return {x:(v.x+1)/2*W,y:(1-v.y)/2*H,z:v.z,d:p.distanceTo(cam.position)};};
 const pxPer=d=>H/(2*d*TANF);
 function gelembung(c,x,y,r,a){c.globalAlpha=a;c.lineWidth=Math.max(2,r*.22);c.strokeStyle='rgba(200,235,255,.9)';c.beginPath();c.arc(x,y,r,0,7);c.stroke();
@@ -334,7 +334,7 @@ const SCENE={dur:WAKTU.dur,
         ctx.save();ctx.globalAlpha=(1-seg(tg,.1,.5))*.8;ctx.lineWidth=10;ctx.strokeStyle='#FFF4C8';ctx.beginPath();ctx.arc(bp.x,bp.y,lerp(20,.5*pp,E.out(seg(tg,0,.35))),0,7);ctx.stroke();ctx.restore();
         for(let i=0;i<11;i++){const an=-Math.PI*.1+R()*Math.PI*1.4+Math.PI*.35,sp=(.25+R()*.45)*pp,x=bp.x+Math.cos(an)*sp*k,y=bp.y-Math.sin(an)*sp*k+k*k*.12*pp,a=1-seg(tg,.35,.9);
           if(i%3==0)bintang(ctx,x,y,16+R()*12,a);else{ctx.globalAlpha=a;ctx.fillStyle=i%2?'#FFF4E2':'#F7A8BE';ctx.beginPath();ctx.arc(x,y,8+R()*9,0,7);ctx.fill();ctx.lineWidth=4;ctx.strokeStyle=TINTA;ctx.stroke();ctx.globalAlpha=1;}}}
-      if(tg>=0&&tg<1.0){const s=lerp(.2,1,E.back(seg(tg,0,.28)))*(1+.04*Math.sin(tg*20)),a=1-seg(tg,.8,1.0);onomatope(ctx,'HAP!',clamp(bp.x-260,AMAN.kiri+220,AMAN.kanan-220),clamp(bp.y-470,AMAN.atas+120,AMAN.bawah),s,-.12,a);}
+      if(tg>=0&&tg<.6){const k=E.out(seg(tg,0,.3)),a=1-seg(tg,.3,.6);ctx.save();ctx.lineCap='round';for(let i=0;i<9;i++){const an=Math.PI*(.45+i/8*1.1),r0=lerp(.25,.55,k)*pp,r1=r0+lerp(.1,.28,k)*pp*(i%2?.7:1);ctx.globalAlpha=a;ctx.strokeStyle=TINTA;ctx.lineWidth=16;ctx.beginPath();ctx.moveTo(bp.x+Math.cos(an)*r0,bp.y+Math.sin(an)*r0);ctx.lineTo(bp.x+Math.cos(an)*r1,bp.y+Math.sin(an)*r1);ctx.stroke();ctx.strokeStyle='#FFC94D';ctx.lineWidth=8;ctx.stroke();}ctx.restore();}
       if(tg>.45){for(let i=0;i<3;i++){const u=seg(tg,.45+i*.4,1.8+i*.4);if(u<=0||u>=1)continue;const hp=proj(S.bw.clone().add(V(.5+.08*Math.sin(u*9+i),.25+u*.9,.2)));hati(ctx,hp.x,hp.y,clamp(.004*pxPer(hp.d),.6,2.6)*(.6+.4*E.back(seg(u,0,.2))),1-seg(u,.65,1),.2*Math.sin(u*6+i));}}}
     pasca(t,S,proj(escW));
   }};
