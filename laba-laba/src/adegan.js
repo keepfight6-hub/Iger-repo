@@ -611,15 +611,7 @@ function frame(t){
   pasca(new THREE.Vector2(sp[0]/W,1-sp[1]/H), vis, sh.tilt, fy, 0);
   OX.setTransform(1,0,0,1,0,0); OX.globalAlpha=1; OX.drawImage(REN.domElement,0,0,W,H);
   /* label larva (kata "larva") */
-  const pl=keLayar(LV.g.localToWorld(V3(-.35,-.05,0)));
-  if(!adegan2) label(OX,t,pl[0],pl[1],WAKTU.label,'larva tawon');
-  /* onomatope komik (gaya cutout) */
-  if(adegan2){
-    const pS=keLayar(V3(HUB.x,HUB.y-.6,HUB.z)), pP=keLayar(V3(HUB.x,HUB.y+.6,HUB.z));
-    bunyi(OX,t,W2.serang,'DUK!',clamp(pS[0]+220,260,820),clamp(pS[1]-380,AMAN.atas+120,AMAN.bawah-200),150,-.12);
-    bunyi(OX,t,W2.sengat,'CUS!',clamp(pS[0]-230,260,820),clamp(pS[1]+300,AMAN.atas+120,AMAN.bawah-120),160,.1);
-    bunyi(OX,t,W2.telur,'plup',clamp(pP[0]+250,240,830),clamp(pP[1]-260,AMAN.atas+120,AMAN.bawah-120),110,-.08);
-  }
+  /* tanpa teks di layar (permintaan user): label & onomatope dimatikan */
   /* grain */
   OX.globalAlpha=.06; OX.globalCompositeOperation='overlay';
   const gi=GRAIN[Math.floor(t*60)%4]; for(let y=0;y<H;y+=256)for(let x=0;x<W;x+=256)OX.drawImage(gi,x,y);

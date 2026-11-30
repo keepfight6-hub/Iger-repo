@@ -83,6 +83,6 @@ async function campurSuara(voArrayBuf){
   const ac=new OfflineAudioContext(2,Math.ceil(WAKTU.dur*SR),SR);
   const lim=ac.createDynamicsCompressor(); lim.threshold.value=-4; lim.ratio.value=12; lim.attack.value=.003; lim.release.value=.12; const akhir=ac.createGain(); akhir.gain.value=.8; lim.connect(akhir).connect(ac.destination);
   if(voArrayBuf){const vb=await ac.decodeAudioData(voArrayBuf.slice(0)); const s=ac.createBufferSource(); s.buffer=vb; const g=ac.createGain(); g.gain.value=1; s.connect(g).connect(lim); s.start(0);}
-  const fx=ac.createGain(); fx.gain.value=.85; fx.connect(lim); jadwalEfek(ac,fx);
+  const fx=ac.createGain(); fx.gain.value=.42; fx.connect(lim); jadwalEfek(ac,fx);
   return ac.startRendering();
 }
