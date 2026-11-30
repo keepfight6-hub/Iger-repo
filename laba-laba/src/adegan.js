@@ -607,6 +607,31 @@ function posLaba4(t){
     const k=TKAB[c], d=Math.sin(Math.PI*f)*k.rr*.85; return {u:0,x:HUB.x+Math.cos(k.a)*d,y:HUB.y+Math.sin(k.a)*d,jalan:2.4,f};}
   return {u:0,x:HUB.x,y:HUB.y,jalan:0};
 }
+/* emoji laba-laba (flat, digambar sendiri) turun dari atas di benang */
+function emojiLaba(c,t,a,d){
+  if(t<a-.05) return;
+  const tt=t-d, turun=E.in(seg(t,a,d));
+  const yA=H*.7, y=t<d?lerp(-260,yA,turun):yA+70*Math.exp(-tt*4)*Math.cos(tt*10);
+  const x=W/2+150, s=1.6, goy=t>d?Math.sin(t*14):0;
+  c.save();
+  c.strokeStyle='rgba(255,250,235,.95)'; c.lineWidth=4; c.beginPath(); c.moveTo(x,-10); c.lineTo(x,y-70*s); c.stroke();
+  c.translate(x,y); c.scale(s,s); c.rotate(Math.sin(t*2.2)*.06);
+  c.lineCap='round'; c.lineJoin='round';
+  /* 8 kaki tertekuk */
+  const KK=[[-.55,-1.0],[-.2,-.35],[.2,.35],[.55,1.0]];
+  for(const sisi of [-1,1]) KK.forEach(([a0,b0],i)=>{const ang=a0+goy*.12*(i%2?1:-1);
+    const p0=[sisi*30,-8+i*12], p1=[p0[0]+sisi*Math.cos(ang)*70, p0[1]+Math.sin(ang)*70-34], p2=[p1[0]+sisi*Math.cos(ang+b0*.25)*48, p1[1]+60];
+    c.strokeStyle='#1F1F22'; c.lineWidth=12; c.beginPath(); c.moveTo(...p0); c.lineTo(...p1); c.lineTo(...p2); c.stroke();});
+  /* perut & kepala bulat */
+  const g=c.createRadialGradient(-22,-40,6,0,-10,80); g.addColorStop(0,'#5A5A60'); g.addColorStop(1,'#1F1F22');
+  c.fillStyle=g; c.beginPath(); c.ellipse(0,-14,56,62,0,0,7); c.fill();
+  c.fillStyle='#2A2A2E'; c.beginPath(); c.ellipse(0,52,34,30,0,0,7); c.fill();
+  c.fillStyle='rgba(255,255,255,.45)'; c.beginPath(); c.ellipse(-20,-44,14,22,-.5,0,7); c.fill();
+  /* mata kecil */
+  c.fillStyle='#fff'; [[-11,58],[11,58]].forEach(([ex,ey])=>{c.beginPath(); c.arc(ex,ey,7,0,7); c.fill();});
+  c.fillStyle='#111'; [[-11,60],[11,60]].forEach(([ex,ey])=>{c.beginPath(); c.arc(ex,ey,3.5,0,7); c.fill();});
+  c.restore();
+}
 /* ikon hati (gambar, bukan teks) */
 function hati(c,t,a){const k=seg(t,a,a+1.0); if(k<=0||k>=1)return; const sk=E.back(seg(t,a,a+.3))*(1+.05*Math.sin(t*14)), al=1-sstep(.7,1,k);
   c.save(); c.translate(W/2,H*.62); c.scale(sk*1.6,sk*1.6); c.globalAlpha=al;
@@ -825,11 +850,8 @@ function frame(t){
       /* adegan 7: laba-laba baru meluncur ke "layar" */
       LV.g.visible=false;
       KP.g.visible=true; KP.g.position.set(HUB.x,HUB.y+.15+Math.sin(t*1.3)*.02,.36); gambarKepompong(t,{jadi:1,intip:1});
-      const tt=t-W7.darat, turun=E.in(seg(t,W7.turun,W7.darat));
-      const y=t<W7.darat?lerp(HUB.y+9,HUB.y-.7,turun):HUB.y-.7+.6*Math.exp(-tt*4)*Math.cos(tt*10);
-      gambarLabaLaba(t,{jalan:t>W7.darat?1.4:0, sentak:[0,0]});
-      LB.g.position.set(.2,y,4.2); LB.g.rotation.z=Math.sin(t*2)*.05;
-      BENANG.visible=t>=W7.turun-.1; const ps=benG.attributes.position; ps.setXYZ(0,.2,y+1.9,4.2); ps.setXYZ(1,.2,HUB.y+30,4.2); ps.needsUpdate=true;
+      /* laba-laba 3D disembunyikan: yang muncul hanya emoji (digambar 2D di atas layar) */
+      LB.g.visible=false; BENANG.visible=false;
     }
   }
   LV.g.rotation.z=-.08+Math.sin(t*2.3)*.03;
@@ -849,7 +871,7 @@ function frame(t){
   OX.setTransform(1,0,0,1,0,0); OX.globalAlpha=1; OX.drawImage(REN.domElement,0,0,W,H);
   /* label larva (kata "larva") */
   /* tanpa teks di layar (permintaan user): label & onomatope dimatikan */
-  if(t>=WAKTU.s7.mulai) hati(OX,t,WAKTU.s7.hati);
+  if(t>=WAKTU.s7.mulai){ hati(OX,t,WAKTU.s7.hati); emojiLaba(OX,t,WAKTU.s7.turun,WAKTU.s7.darat); }
   /* grain */
   OX.globalAlpha=.06; OX.globalCompositeOperation='overlay';
   const gi=GRAIN[Math.floor(t*60)%4]; for(let y=0;y<H;y+=256)for(let x=0;x<W;x+=256)OX.drawImage(gi,x,y);
