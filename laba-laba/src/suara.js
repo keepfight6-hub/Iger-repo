@@ -47,7 +47,6 @@ const EFEK = {
 function jadwalEfek(ac, out){
   EFEK.hutan(ac,out,WAKTU.dur);
   EFEK.burung(ac,out,.15,3400); EFEK.burung(ac,out,2.75,2900);
-  EFEK.whoosh(ac,out,WAKTU.potA,.38); EFEK.whoosh(ac,out,WAKTU.potB,.38); EFEK.whoosh(ac,out,WAKTU.potC,.42);
   EFEK.pop(ac,out,WAKTU.stikMuncul,.25); EFEK.ting(ac,out,WAKTU.stikMuncul+.08,.22);
   WAKTU.tekan.forEach((a,i)=>{EFEK.klik(ac,out,a,.3); EFEK.tweng(ac,out,a+.01,[196,220,175,247][i],.2);});
   EFEK.boing(ac,out,WAKTU.tawon+.05,.16);
