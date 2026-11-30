@@ -19,6 +19,7 @@ button{font:600 15px Fredoka,system-ui,sans-serif;background:#22342c;color:#F3EA
 button:active{background:#33493e}
 #putar{background:#FFD08A;color:#2a1a0c;border-color:#FFD08A}
 #geser{flex:1 1 200px;accent-color:#FFD08A;min-height:44px}
+#status{flex-basis:100%;text-align:center;min-height:1.3em;color:#FFD08A}
 #waktu{font-variant-numeric:tabular-nums;min-width:4.5em;text-align:right}
 #lembar{position:fixed;inset:0;background:rgba(8,12,10,.96);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:16px}
 #lembar .baris{display:flex;gap:10px;max-width:100%;height:min(70vh,820px)}
@@ -32,10 +33,13 @@ button:active{background:#33493e}
   <div id="layar"><canvas id="kanvas"></canvas><div id="muat">Menyiapkan hutan…</div></div>
   <div id="bar">
     <button id="putar">Putar</button>
-    <input id="geser" type="range" min="0" max="29.72" step="0.01" value="0" aria-label="Waktu">
+    <input id="geser" type="range" min="0" max="54.3" step="0.01" value="0" aria-label="Waktu">
     <span id="waktu">0,00 dtk</span>
     <button id="btnLembar">Lembar</button>
     <button id="btnPenuh">Layar penuh</button>
+    <button id="btnR8">Render 8 dtk</button>
+    <button id="btnRP">Render MP4</button>
+    <span id="status" aria-live="polite"></span>
   </div>
 </div>
 <div id="lembar" hidden><div class="baris" id="lembarIsi"></div><button id="tutupLembar">Tutup</button></div>
@@ -52,11 +56,12 @@ window.addEventListener('unhandledrejection',e=>{const g=document.getElementById
 {
 /*ADEGAN*/
 /*SUARA*/
+/*RENDER*/
 
 /* ==== PEMUTAR */
 const $=id=>document.getElementById(id);
 let t=0, main=false, mulaiJam=0, mulaiT=0, ctxA=null, bufCampur=null, srcA=null;
-const LEMBAR_T=[21.9,24.0,27.6];
+const LEMBAR_T=[31.5,41.2,48.6];
 function tampil(tt){t=clamp(tt,0,WAKTU.dur); frame(t); $('geser').value=t; $('waktu').textContent=t.toFixed(2).replace('.',',')+' dtk';}
 function voBytes(){if(!window.VO_B64)return null;const s=atob(window.VO_B64),a=new Uint8Array(s.length);for(let i=0;i<s.length;i++)a[i]=s.charCodeAt(i);return a.buffer;}
 async function siapSuara(){if(bufCampur)return; bufCampur=await campurSuara(voBytes());}
@@ -78,6 +83,24 @@ $('btnLembar').onclick=()=>{berhenti(); const isi=$('lembarIsi'); isi.innerHTML=
   LEMBAR_T.forEach(tt=>{frame(tt); const f=document.createElement('figure'), im=new Image(), cap=document.createElement('figcaption');
     im.src=OUT.toDataURL('image/jpeg',.85); cap.textContent=tt.toFixed(1).replace('.',',')+' dtk'; f.append(im,cap); isi.append(f);});
   tampil(t); $('lembar').hidden=false;};
+let sibuk=false;
+async function jalankanRender(sampai){
+  if(sibuk) return; sibuk=true; berhenti(); const st=$('status'); ['btnR8','btnRP','putar'].forEach(i=>$(i).disabled=true);
+  let kunci=null; try{kunci=await navigator.wakeLock?.request('screen');}catch(e){}
+  try{
+    const {blob,info}=await renderMP4(sampai,(m)=>{st.textContent=m;});
+    window.__hasil=blob;
+    st.textContent='Selesai: '+info+' · menyimpan…';
+    const dl=await window.claude?.use?.('downloads');
+    if(!dl){st.textContent='Selesai: '+info+'. Penyimpanan file tidak tersedia di tampilan ini; buka artifact di browser.';}
+    else{ try{await dl.save({filename:sampai<WAKTU.dur?'laba-laba-uji-8dtk.mp4':'laba-laba-zombie.mp4',data:blob}); st.textContent='Tersimpan ✓ '+info;}
+      catch(e){st.textContent=(e&&e.code==='declined')?'Penyimpanan dibatalkan. Tekan Render lagi untuk mengulang.':'Gagal menyimpan ('+(e&&e.code||e)+'). '+info;} }
+  }catch(e){st.textContent='Render gagal: '+(e.message||e);}
+  finally{try{kunci&&kunci.release();}catch(e){} ['btnR8','btnRP','putar'].forEach(i=>$(i).disabled=false); sibuk=false; tampil(t);}
+}
+$('btnR8').onclick=()=>jalankanRender(8);
+$('btnRP').onclick=()=>jalankanRender(WAKTU.dur);
+window.__render=async(s)=>{const r=await renderMP4(s,()=>{}); const b=new Uint8Array(await r.blob.arrayBuffer()); let x=''; for(let i=0;i<b.length;i+=32768)x+=String.fromCharCode(...b.subarray(i,i+32768)); return {info:r.info,b64:btoa(x)};};
 $('tutupLembar').onclick=()=>{$('lembar').hidden=true;};
 window.__campur=()=>campurSuara(voBytes()).then(b=>[b.duration,b.getChannelData(0).reduce((m,v)=>Math.max(m,Math.abs(v)),0)]);
 window.__siap=(async()=>{try{await document.fonts.ready;}catch(e){} tampil(0); $('muat').remove(); siapSuara().catch(()=>{});})();
