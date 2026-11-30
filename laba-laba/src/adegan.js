@@ -21,7 +21,8 @@
 
 /* ==== [0] WAKTU (detik dari VO) */
 const WAKTU = {
-  potA: 1.72, potB: 3.6, potC: 6.12, dur: 8.6,
+  potA: 1.72, potB: 3.6, potC: 6.12, dur: 17.72,
+  s2: {mulai:8.6, datang:9.5, potA:10.38, serang:11.0, potB:12.3, sengat:13.0, lepasSengat:13.6, lumpuh:[13.45,14.7], potC:15.45, pindah:15.6, telur:16.72, pergi:17.05},
   stikMuncul: 4.02,
   tekan: [6.5, 6.8, 7.06, 7.32],
   label: 7.55, tawon: 7.95
@@ -30,7 +31,11 @@ const KATA = [
   {w:'coba',t0:.08,t1:.3},{w:'perhatiin',t0:.32,t1:.85},{w:'laba-laba',t0:.88,t1:1.25},{w:'ini',t0:1.27,t1:1.5},
   {w:'masih',t0:1.9,t1:2.2},{w:'hidup',t0:2.22,t1:2.5},{w:'dan',t0:2.52,t1:2.65},{w:'bikin',t0:2.66,t1:2.95},{w:'jaring',t0:2.97,t1:3.45},
   {w:'tapi',t0:3.78,t1:4.0},{w:'sebenarnya',t0:4.02,t1:4.86},{w:'seluruh',t0:4.95,t1:5.65},{w:'tindakannya',t0:5.68,t1:6.1},
-  {w:'udah',t0:6.15,t1:6.45},{w:'dikendaliin',t0:6.48,t1:7.3},{w:'oleh',t0:7.32,t1:7.52},{w:'larva',t0:7.55,t1:7.76},{w:'tawon',t0:7.8,t1:8.32}
+  {w:'udah',t0:6.15,t1:6.45},{w:'dikendaliin',t0:6.48,t1:7.3},{w:'oleh',t0:7.32,t1:7.52},{w:'larva',t0:7.55,t1:7.76},{w:'tawon',t0:7.8,t1:8.32},
+  {w:'semuanya',t0:8.8,t1:9.4},{w:'dimulai',t0:9.4,t1:9.85},{w:'waktu',t0:9.95,t1:10.2},{w:'seekor',t0:10.25,t1:10.5},{w:'tawon',t0:10.5,t1:10.95},
+  {w:'nyerang',t0:10.95,t1:11.3},{w:'dia',t0:11.3,t1:11.45},{w:'di',t0:11.5,t1:11.6},{w:'tengah',t0:11.6,t1:11.8},{w:'jaringnya',t0:11.8,t1:12.15},
+  {w:'tawon',t0:12.5,t1:12.7},{w:'itu',t0:12.7,t1:12.85},{w:'nyengat',t0:12.9,t1:13.35},{w:'sampai',t0:13.55,t1:13.8},{w:'laba-labanya',t0:13.8,t1:14.4},{w:'lumpuh',t0:14.45,t1:14.7},{w:'sebentar',t0:14.75,t1:15.3},
+  {w:'terus',t0:15.6,t1:15.8},{w:'naruh',t0:15.95,t1:16.3},{w:'satu',t0:16.4,t1:16.6},{w:'telur',t0:16.65,t1:16.9},{w:'di',t0:16.95,t1:17.05},{w:'perutnya',t0:17.05,t1:17.45}
 ];
 
 /* ==== [1] PERKAKAS */
@@ -297,6 +302,7 @@ function gambarLabaLaba(t, k){
     const [hx,hy,a0,b0,c0,L]=kk; const fase=t*7+i*1.7+(sisi>0?Math.PI:0);
     const sen=(k.sentak[i%2]||0)*(i<2?-.5:.45)*sisi*-1;
     let a=a0+Math.sin(fase)*.12*k.jalan+sen, b=b0+Math.max(0,Math.cos(fase))*.2*k.jalan+(k.sentak[(i+1)%2]||0)*.3, cc=c0;
+    {const Lp=k.lumpuh||0, sg=Math.sign(a0)||1; a=lerp(a,a0*.55,Lp); b+=Lp*1.2*sg; cc+=Lp*.9*sg;}
     const ar=(ang)=>[Math.cos(ang)*sisi, Math.sin(ang)];
     const p0=[hx*sisi,hy]; const d1=ar(a), p1=[p0[0]+d1[0]*L[0],p0[1]+d1[1]*L[0]];
     const d2=ar(a+b), p2=[p1[0]+d2[0]*L[1],p1[1]+d2[1]*L[1]]; const d3=ar(a+b+cc), p3=[p2[0]+d3[0]*L[2],p2[1]+d3[1]*L[2]];
@@ -319,6 +325,8 @@ function gambarLabaLaba(t, k){
     x.fillStyle='#E8A23A'; [[-22,-250],[22,-250],[0,-215]].forEach(([px,py])=>{x.beginPath();x.ellipse(px,py,9,13,0,0,7);x.fill();});
     x.fillStyle='rgba(255,255,255,.7)'; x.beginPath(); x.ellipse(-42,-150,12,46,-.1,0,7); x.fill();
   },12);
+  if((k.telur||0)>.01){const s=k.telur; const tl=elips(8,-70,22*s,34*s,.15); bentuk(x,tl,'#FFF6DE',()=>{x.fillStyle='#E9DBB8'; x.beginPath(); x.ellipse(18,-60,18*s,30*s,.15,0,7); x.fill();},8);
+    x.fillStyle='rgba(255,255,255,.9)'; x.beginPath(); x.ellipse(0,-84,5*s,9*s,.15,0,7); x.fill();}
   /* sefalotoraks kecil + kelisera */
   const sef=elips(0,108,52,62);
   bentuk(x,sef,'#C9B66A',()=>{x.fillStyle='#A08E48'; x.beginPath(); x.ellipse(24,118,46,62,0,0,7); x.fill();
@@ -380,8 +388,101 @@ function gambarLarva(t, k){
   LV.tx.needsUpdate=true; perbaruiPunggung(LV);
 }
 
+/* ==== [7b] TAWON Hymenoepimecis (kertas cutout, tampak samping, proporsi nyata) */
+const TW = papan(6.4, 1024); S.add(TW.g);
+const TW_U = 6.4/1024;                 /* satuan dunia per px kanvas */
+const TW_PUSAT=[512,470];
+/* rantai perut: 6 ruas dari pinggang, melengkung ke bawah-depan sesuai 'tekuk' (0..1) */
+function rantaiPerut(tekuk){
+  const pts=[[10,30]]; let a=Math.PI-.18;
+  const L=[60,62,60,56,50,44];
+  for(let i=0;i<6;i++){a-=tekuk*.52+(i>3?tekuk*.08:0); const p=pts[i]; pts.push([p[0]+Math.cos(a)*L[i], p[1]+Math.sin(a)*L[i]]);}
+  const ujung=pts[6], arah=a; return {pts, ujung:[ujung[0]+Math.cos(arah)*34, ujung[1]+Math.sin(arah)*34], arah};
+}
+function ujungTawonDunia(tekuk){const r=rantaiPerut(tekuk); return [r.ujung[0]*TW_U, -r.ujung[1]*TW_U];}
+function gambarTawon(t, k){
+  const x=TW.ctx, c=TW.cv; x.setTransform(1,0,0,1,0,0); x.clearRect(0,0,c.width,c.height);
+  x.translate(...TW_PUSAT); x.lineCap='round'; x.lineJoin='round';
+  const garis=(w,col,pts)=>{x.strokeStyle=col;x.lineWidth=w;x.beginPath();x.moveTo(...pts[0]);pts.slice(1).forEach(p=>x.lineTo(...p));x.stroke();};
+  /* sayap belakang (di balik badan) */
+  const sayap=(ang,pjg,lebar,alpha)=>{x.save(); x.translate(120,-48); x.rotate(ang);
+    const p=new Path2D(); p.moveTo(0,0); p.bezierCurveTo(-pjg*.3,-lebar,-pjg*.85,-lebar*.9,-pjg,-lebar*.15); p.bezierCurveTo(-pjg*.8,lebar*.35,-pjg*.3,lebar*.3,0,0);
+    x.globalAlpha=alpha; x.fillStyle='rgba(74,53,38,.55)'; x.fill(p); x.fillStyle='rgba(40,24,14,.5)';
+    x.save(); x.clip(p); x.beginPath(); x.ellipse(-pjg*.92,-lebar*.15,pjg*.16,lebar,0,0,7); x.fill(); x.restore();
+    x.strokeStyle='rgba(40,24,14,.6)'; x.lineWidth=3; x.beginPath(); x.moveTo(0,0); x.lineTo(-pjg*.95,-lebar*.3); x.moveTo(-pjg*.35,-lebar*.5); x.lineTo(-pjg*.6,lebar*.2); x.stroke();
+    x.lineWidth=7; x.strokeStyle=TINTA; x.stroke(p); x.restore(); x.globalAlpha=1;};
+  const kepak=k.terbang?Math.sin(t*160):0;
+  const sudutSayap=k.terbang?(-.9+kepak*.55):-.02;
+  if(k.terbang){[-.5,0,.5].forEach((d,i)=>sayap(sudutSayap+d*.5,300,64,i===1?.85:.28));}
+  else sayap(sudutSayap,300,58,.9);
+  /* kaki: 3 pasang dari dada, sisi jauh dulu (lebih gelap) */
+  const KAKI=[[150,30, 1.2,.9,.5,[70,95,90]],[115,36, 1.45,.5,.2,[85,110,95]],[85,34, 1.9,-.4,-.2,[100,130,110]]];
+  for(const jauh of [1,0]) KAKI.forEach((kk,i)=>{
+    const [hx,hy,a0,b0,c0,L]=kk; const g=(k.genggam||0), gy=Math.sin(t*20+i*2+jauh)*.15*(k.berontak||0);
+    let a=a0+(k.terbang?.55+Math.sin(t*6+i)*.08:0)-g*.25+gy+jauh*.12, b=b0-g*.3, cc=c0;
+    const p0=[hx-jauh*14,hy], d1=[Math.cos(a),Math.sin(a)], p1=[p0[0]+d1[0]*L[0],p0[1]+d1[1]*L[0]];
+    const d2=[Math.cos(a+b),Math.sin(a+b)], p2=[p1[0]+d2[0]*L[1],p1[1]+d2[1]*L[1]];
+    const d3=[Math.cos(a+b+cc),Math.sin(a+b+cc)], p3=[p2[0]+d3[0]*L[2],p2[1]+d3[1]*L[2]];
+    garis(16,TINTA,[p0,p1,p2,p3]); garis(7,jauh?'#8E3F1E':'#D9622B',[p0,p1,p2]); garis(7,jauh?'#2a2018':'#4a3a2c',[p2,p3]);
+  });
+  /* perut bersegmen: oranye-hitam */
+  const r=rantaiPerut(k.tekuk||0);
+  const tebal=[34,40,44,42,36,28];
+  for(let i=5;i>=0;i--){const a=r.pts[i], b=r.pts[i+1], cx=(a[0]+b[0])/2, cy=(a[1]+b[1])/2, ang=Math.atan2(b[1]-a[1],b[0]-a[0]);
+    const pp=elips(cx,cy,36,tebal[i],ang);
+    bentuk(x,pp,i%2?'#E0702F':'#D25A26',()=>{x.fillStyle='#22180f'; x.beginPath(); x.ellipse(b[0],b[1],14,tebal[i]+4,ang,0,7); x.fill();
+      x.fillStyle='rgba(255,220,170,.35)'; x.beginPath(); x.ellipse(cx,cy-tebal[i]*.45,20,7,ang,0,7); x.fill();},10);}
+  /* ovipositor / sengat */
+  garis(9,TINTA,[r.pts[6],r.ujung]); garis(3,'#6a4a2a',[r.pts[6],r.ujung]);
+  /* pinggang ramping */
+  garis(18,TINTA,[[10,30],[48,12]]); garis(8,'#D25A26',[[10,30],[48,12]]);
+  /* dada */
+  const dada=elips(118,0,78,56,-.12);
+  bentuk(x,dada,'#D9622B',()=>{x.fillStyle='#A8461C'; x.beginPath(); x.ellipse(130,30,80,40,-.12,0,7); x.fill();
+    x.fillStyle='#22180f'; x.beginPath(); x.ellipse(118,-44,40,14,-.12,0,7); x.fill();},12);
+  /* kepala hitam + mata majemuk */
+  const kep=elips(222,-18,46,50);
+  bentuk(x,kep,'#2A2118',()=>{x.fillStyle='#120c08'; x.beginPath(); x.ellipse(236,4,40,40,0,0,7); x.fill();},11);
+  x.fillStyle='#4A4038'; x.beginPath(); x.ellipse(232,-24,22,30,.2,0,7); x.fill();
+  x.fillStyle='rgba(255,255,255,.55)'; x.beginPath(); x.ellipse(226,-36,7,10,.2,0,7); x.fill();
+  garis(9,TINTA,[[250,18],[270,34]]); garis(9,TINTA,[[244,24],[262,42]]);
+  /* antena panjang melengkung, bergoyang */
+  for(const s of [0,1]){const sw=Math.sin(t*5+s)*.08+(k.terbang?.15:0);
+    x.strokeStyle=TINTA; x.lineWidth=7; x.beginPath(); x.moveTo(242,-58); x.quadraticCurveTo(300,-170-s*20,380+s*10,-120+sw*200-s*30); x.stroke();
+    x.strokeStyle='#E0702F'; x.lineWidth=3; x.beginPath(); x.moveTo(330,-150); x.quadraticCurveTo(360,-140,380+s*10,-120+sw*200-s*30); x.stroke();}
+  /* rim hangat */
+  x.setTransform(1,0,0,1,0,0); x.globalCompositeOperation='source-atop';
+  const gg=x.createLinearGradient(160,80,760,860); gg.addColorStop(0,'rgba(255,214,150,.4)'); gg.addColorStop(.5,'rgba(255,214,150,0)'); gg.addColorStop(1,'rgba(30,50,40,.25)');
+  x.fillStyle=gg; x.fillRect(0,0,1024,1024); x.globalCompositeOperation='source-over';
+  TW.tx.needsUpdate=true; perbaruiPunggung(TW);
+}
+/* jalur tawon di dunia (adegan 2) */
+const HUB=V3(PUSAT.x,PUSAT.y,PUSAT.z+.12);
+function posTawon(t){
+  const W2=WAKTU.s2;
+  if(t<W2.datang) return {p:V3(-80,60,-200), vis:false, terbang:true, tekuk:0};
+  const tk = t<W2.sengat-.5?0 : (t<W2.lepasSengat? E.io(seg(t,W2.sengat-.5,W2.sengat-.05)) : (t<W2.telur-.9? 1-E.io(seg(t,W2.lepasSengat,W2.lepasSengat+.5))*.45 : lerp(.55,.42,E.io(seg(t,W2.telur-.9,W2.telur-.2)))));
+  /* titik genggam: sengat ke sefalotoraks, lalu telur ke perut */
+  const sasaranSengat=V3(HUB.x,HUB.y-.8,0), sasaranTelur=V3(HUB.x+.05,HUB.y+.55,0);
+  const uj=ujungTawonDunia(tk);
+  const tSeng=V3(sasaranSengat.x-uj[0],sasaranSengat.y-uj[1],HUB.z+.28);
+  const tTel=V3(sasaranTelur.x-uj[0],sasaranTelur.y-uj[1],HUB.z+.28);
+  const diam = t<W2.pindah? tSeng : tSeng.clone().lerp(tTel,E.io(seg(t,W2.pindah,W2.pindah+.8)));
+  if(t<W2.serang){
+    const k=E.s(seg(t,W2.datang,W2.serang));
+    const a=V3(-14,30,-70), b=V3(-14,32,10), c=diam;
+    const p=a.clone().multiplyScalar((1-k)**2).add(b.clone().multiplyScalar(2*k*(1-k))).add(c.clone().multiplyScalar(k*k));
+    return {p, vis:true, terbang:true, tekuk:0, arah:1};
+  }
+  if(t>W2.pergi){const k=E.in(seg(t,W2.pergi,W2.pergi+.8));
+    return {p:diam.clone().add(V3(k*14,k*9,k*7)), vis:true, terbang:true, tekuk:lerp(tk,0,k)};}
+  const bero=t<W2.sengat-.3?1:0;
+  return {p:diam.clone().add(V3(nz(t*8,3)*.12*bero,nz(t*9,4)*.1*bero,0)), vis:true, terbang:false, tekuk:tk, genggam:1, berontak:bero};
+}
+
 /* ==== [8] KAMERA (tiap sudut = satu shot; transisi = potong ganti sudut) */
 function posLaba(t){
+  if(t>=WAKTU.s2.mulai) return {u:1, x:PUSAT.x, y:PUSAT.y};
   const u = .55 + .02*Math.min(t,5.9) + .004*Math.max(0,t-5.9);
   const p=spirTitik(u); return {u, x:PUSAT.x+p[0], y:PUSAT.y+p[1]};
 }
@@ -393,9 +494,20 @@ const SHOT = [
   /* C1: dari atas-kanan, dorong ke perut → larva + stik muncul */
   {a:WAKTU.potB, b:WAKTU.potC, dari:o=>V3(o.x+6,o.y+8.5,9.5), ke:o=>V3(o.x+2.6,o.y+3.4,5.6), lihat:o=>V3(o.x+.1,o.y+.8,0), fov:[38,34], tilt:.42},
   /* C2: close-up rendah ke larva & stik, laba-laba tersentak di belakang */
-  {a:WAKTU.potC, b:99, dari:o=>V3(o.x+2.6,o.y-1.6,5.6), ke:o=>V3(o.x+1.9,o.y-1.8,6.8), lihat:o=>V3(o.x+.05,o.y+.3,0), fov:[38,42], tilt:.5}
+  {a:WAKTU.potC, b:WAKTU.s2.mulai, dari:o=>V3(o.x+2.6,o.y-1.6,5.6), ke:o=>V3(o.x+1.9,o.y-1.8,6.8), lihat:o=>V3(o.x+.05,o.y+.3,0), fov:[38,42], tilt:.5},
+  /* ===== ADEGAN 2: kilas balik serangan */
+  /* 2A: lebar, jaring utuh, tawon muncul dari arah matahari */
+  {a:WAKTU.s2.mulai, b:WAKTU.s2.potA, dari:()=>V3(12,9,44), ke:()=>V3(8,12,32), lihat:()=>V3(-4,23,-6), fov:[46,42], tilt:.35},
+  /* 2B: dari kiri, mengikuti tawon menyergap */
+  {a:WAKTU.s2.potA, b:WAKTU.s2.potB, dari:()=>V3(-10,25,11), ke:()=>V3(-6.5,21.8,8), lihat:()=>posTawon(TT).p.lerp(HUB,.6), fov:[42,38], tilt:.45},
+  /* 2C: dekat, rendah dari kanan: sengat & lumpuh */
+  {a:WAKTU.s2.potB, b:WAKTU.s2.potC, dari:()=>V3(5.6,16.4,8.6), ke:()=>V3(4.2,17.4,7.0), lihat:()=>V3(.3,20.6,0), fov:[40,36], tilt:.5},
+  /* 2D: dari atas-kiri ke perut: telur, lalu tawon pergi */
+  {a:WAKTU.s2.potC, b:99, dari:()=>V3(-5,27.5,8), ke:()=>V3(-3.4,25.6,6.4), lihat:()=>V3(.4,21.4,0), fov:[40,37], tilt:.45}
 ];
+let TT=0;
 function kamera(t){
+  TT=t;
   const sh=SHOT.find(s=>t>=s.a&&t<s.b)||SHOT[SHOT.length-1];
   const k=E.io(seg(t,sh.a,sh.b===99?WAKTU.dur:sh.b));
   const o=posLaba(t);
@@ -426,6 +538,16 @@ function label(c, t, x0, y0, muncul, teks){
   c.shadowColor='rgba(8,18,12,.9)'; c.shadowBlur=26; c.fillStyle='#FFF4DA'; c.fillText(teks,kiri?sudutX-10:sudutX+10,ty+16);
   c.letterSpacing='0px'; c.restore();
 }
+function bunyi(c,t,a,teks,x,y,uk,rot){
+  const k=seg(t,a,a+.7); if(k<=0||k>=1) return;
+  const sk=E.back(seg(t,a,a+.18))*(1+.04*Math.sin(t*30)), al=1-sstep(.55,1,k);
+  c.save(); c.translate(x,y-k*30); c.rotate(rot); c.scale(sk,sk); c.globalAlpha=al;
+  c.font=`700 ${uk}px Fredoka, system-ui, sans-serif`; c.textAlign='center'; c.textBaseline='middle'; c.lineJoin='round';
+  c.fillStyle='#3A2516'; c.fillText(teks,6,12);
+  c.lineWidth=uk*.11; c.strokeStyle='#3A2516'; c.strokeText(teks,0,0);
+  c.fillStyle='#FFC94D'; c.fillText(teks,0,0);
+  c.restore();
+}
 function keLayar(v){const p=v.clone().project(CAM); return [(p.x+1)/2*W,(1-p.y)/2*H,p.z];}
 
 /* grain */
@@ -439,22 +561,40 @@ function frame(t){
   const {sh}=kamera(t);
   const o=posLaba(t);
   /* status tokoh */
-  const tekanIdx=WAKTU.tekan.findIndex(a=>t>=a&&t<a+.24);
-  const lastTekan=WAKTU.tekan.filter(a=>t>=a).pop();
-  const pulsa=lastTekan!==undefined?Math.exp(-(t-lastTekan)*7):0;
-  const dikendali=t>=WAKTU.tekan[0];
-  const jalan=dikendali?0:1;
-  const sentak=dikendali?[Math.sin(WAKTU.tekan.filter(a=>t>=a).length*2.1)*pulsa+ .35*Math.sin(t*3), Math.cos(WAKTU.tekan.filter(a=>t>=a).length*1.7)*pulsa]:[0,0];
-  const kedip=Math.max(0,1-Math.abs(((t+.3)%3.1)-.08)*12);
-  const lirik=t>WAKTU.stikMuncul+.2&&t<WAKTU.potC?[.6,.55]:(dikendali?[nz(t*6,8)*.5*pulsa,-.2]:[0,0]);
-  gambarLabaLaba(t,{jalan,langkah:1,sentak,kedip,lirik,mulut:dikendali?-pulsa*6:0});
-  const stik=E.back(seg(t,WAKTU.stikMuncul,WAKTU.stikMuncul+.4));
-  gambarLarva(t,{stik,tekan:pulsa,tombol:tekanIdx>=0?tekanIdx%4:-1,sinyal:pulsa*.95,
-    kedip:t>WAKTU.tawon&&t<WAKTU.tawon+.4?1:0,senyum:dikendali?1:0});
-  /* posisi laba-laba di jaring + getar jaring saat ditekan */
-  const tweng=pulsa*.22*Math.sin(t*60);
-  LB.g.position.set(o.x+Math.sin(t*9)*.04*jalan, o.y+tweng+Math.sin(t*14)*.05*jalan, PUSAT.z+.12);
-  LB.g.rotation.z=Math.sin(t*1.3)*.04+(dikendali?sentak[0]*.08:0);
+  const W2=WAKTU.s2, adegan2=t>=W2.mulai;
+  let tweng=0;
+  if(!adegan2){
+    const tekanIdx=WAKTU.tekan.findIndex(a=>t>=a&&t<a+.24);
+    const lastTekan=WAKTU.tekan.filter(a=>t>=a).pop();
+    const pulsa=lastTekan!==undefined?Math.exp(-(t-lastTekan)*7):0;
+    const dikendali=t>=WAKTU.tekan[0];
+    const jalan=dikendali?0:1;
+    const nT=WAKTU.tekan.filter(a=>t>=a).length;
+    const sentak=dikendali?[Math.sin(nT*2.1)*pulsa+.35*Math.sin(t*3), Math.cos(nT*1.7)*pulsa]:[0,0];
+    gambarLabaLaba(t,{jalan,sentak});
+    const stik=E.back(seg(t,WAKTU.stikMuncul,WAKTU.stikMuncul+.4));
+    gambarLarva(t,{stik,tekan:pulsa,tombol:tekanIdx>=0?tekanIdx%4:-1,sinyal:pulsa*.95,
+      kedip:t>WAKTU.tawon&&t<WAKTU.tawon+.4?1:0,senyum:dikendali?1:0});
+    tweng=pulsa*.22*Math.sin(t*60);
+    LB.g.position.set(o.x+Math.sin(t*9)*.04*jalan, o.y+tweng+Math.sin(t*14)*.05*jalan, PUSAT.z+.12);
+    LB.g.rotation.z=Math.sin(t*1.3)*.04+(dikendali?sentak[0]*.08:0);
+    LV.g.visible=true; TW.g.visible=false;
+  } else {
+    /* adegan 2: diam di pusat -> diserang -> berontak -> disengat -> lumpuh -> diberi telur */
+    const tw=posTawon(t);
+    const berontak=t>=W2.serang&&t<W2.sengat?1-seg(t,W2.sengat-.4,W2.sengat):0;
+    const kejut=Math.exp(-Math.max(0,t-W2.serang)*6)*(t>=W2.serang?1:0)+Math.exp(-Math.max(0,t-W2.sengat)*8)*(t>=W2.sengat?.8:0);
+    const lumpuh=E.io(seg(t,W2.lumpuh[0],W2.lumpuh[1]));
+    gambarLabaLaba(t,{jalan:berontak*1.6, sentak:[Math.sin(t*23)*berontak*.6+kejut*.5, Math.cos(t*19)*berontak*.5], lumpuh,
+      telur:E.back(seg(t,W2.telur,W2.telur+.3))});
+    tweng=kejut*.3*Math.sin(t*55)+berontak*.05*Math.sin(t*31);
+    LB.g.position.set(HUB.x, HUB.y+tweng+(1-lumpuh)*Math.sin(t*1.5)*.03, HUB.z);
+    LB.g.rotation.z=Math.sin(t*1.1)*.03*(1-lumpuh)+berontak*Math.sin(t*17)*.06+lumpuh*.05;
+    LV.g.visible=false;
+    TW.g.visible=tw.vis;
+    if(tw.vis){gambarTawon(t,{terbang:tw.terbang, tekuk:tw.tekuk, genggam:tw.genggam||0, berontak:tw.berontak||0});
+      TW.g.position.copy(tw.p); TW.g.rotation.z=tw.terbang?Math.sin(t*3)*.08-.05:-.02+berontak*Math.sin(t*15)*.04;}
+  }
   LV.g.rotation.z=-.08+Math.sin(t*2.3)*.03; LV.g.position.y=1.05+Math.sin(t*4.2)*.02;
   JRG.position.z=PUSAT.z+tweng*.6; JRG.scale.setScalar(1+tweng*.01);
   SPIRAL.geometry.setDrawRange(0, Math.floor(o.u*SPIR.n)*2);
@@ -472,7 +612,14 @@ function frame(t){
   OX.setTransform(1,0,0,1,0,0); OX.globalAlpha=1; OX.drawImage(REN.domElement,0,0,W,H);
   /* label larva (kata "larva") */
   const pl=keLayar(LV.g.localToWorld(V3(-.35,-.05,0)));
-  label(OX,t,pl[0],pl[1],WAKTU.label,'larva tawon');
+  if(!adegan2) label(OX,t,pl[0],pl[1],WAKTU.label,'larva tawon');
+  /* onomatope komik (gaya cutout) */
+  if(adegan2){
+    const pS=keLayar(V3(HUB.x,HUB.y-.6,HUB.z)), pP=keLayar(V3(HUB.x,HUB.y+.6,HUB.z));
+    bunyi(OX,t,W2.serang,'DUK!',clamp(pS[0]+220,260,820),clamp(pS[1]-380,AMAN.atas+120,AMAN.bawah-200),150,-.12);
+    bunyi(OX,t,W2.sengat,'CUS!',clamp(pS[0]-230,260,820),clamp(pS[1]+300,AMAN.atas+120,AMAN.bawah-120),160,.1);
+    bunyi(OX,t,W2.telur,'plup',clamp(pP[0]+250,240,830),clamp(pP[1]-260,AMAN.atas+120,AMAN.bawah-120),110,-.08);
+  }
   /* grain */
   OX.globalAlpha=.06; OX.globalCompositeOperation='overlay';
   const gi=GRAIN[Math.floor(t*60)%4]; for(let y=0;y<H;y+=256)for(let x=0;x<W;x+=256)OX.drawImage(gi,x,y);
