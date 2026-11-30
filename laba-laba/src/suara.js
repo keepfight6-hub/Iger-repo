@@ -4,6 +4,22 @@ function bufNoise(ac, dur, seed){const b=ac.createBuffer(1,Math.ceil(dur*SR),SR)
 function sumberNoise(ac, t0, dur, seed){const s=ac.createBufferSource(); s.buffer=bufNoise(ac,dur,seed); s.start(t0); return s;}
 function env(g, t0, pts){g.gain.setValueAtTime(0,t0); pts.forEach(([dt,v])=>g.gain.linearRampToValueAtTime(v,t0+dt));}
 const EFEK = {
+  krek(ac,out,t0,vol=.22){for(let i=0;i<3;i++){const a=t0+i*.045, n=sumberNoise(ac,a,.03,Math.floor(a*97)), f=ac.createBiquadFilter(); f.type='bandpass'; f.frequency.value=2200+i*600; f.Q.value=4;
+    const g=ac.createGain(); env(g,a,[[.002,vol],[.028,0]]); n.connect(f).connect(g).connect(out);}},
+  sret(ac,out,t0,dur=.18,vol=.16){const n=sumberNoise(ac,t0,dur,Math.floor(t0*71)), f=ac.createBiquadFilter(); f.type='bandpass'; f.Q.value=1.5;
+    f.frequency.setValueAtTime(1800,t0); f.frequency.linearRampToValueAtTime(4200,t0+dur); const g=ac.createGain(); env(g,t0,[[.03,vol],[dur,0]]); n.connect(f).connect(g).connect(out);},
+  lalat(ac,out,t0,t1,vol=.08){const o=ac.createOscillator(), f=ac.createBiquadFilter(), g=ac.createGain(), am=ac.createOscillator(), ag=ac.createGain(); o.type='sawtooth';
+    o.frequency.setValueAtTime(240,t0); o.frequency.linearRampToValueAtTime(320,t1); f.type='bandpass'; f.frequency.value=900; f.Q.value=1.2;
+    am.frequency.value=17; ag.gain.value=.4; am.connect(ag).connect(g.gain);
+    g.gain.setValueAtTime(0,t0); g.gain.linearRampToValueAtTime(vol,t0+.15); g.gain.setValueAtTime(vol,t1-.2); g.gain.linearRampToValueAtTime(0,t1);
+    o.connect(f).connect(g).connect(out); [o,am].forEach(n=>{n.start(t0); n.stop(t1+.05);});},
+  jangkrik(ac,out,t0,vol=.06){for(let i=0;i<4;i++){const a=t0+i*.055, o=ac.createOscillator(), g=ac.createGain(); o.frequency.value=4600; env(g,a,[[.005,vol],[.035,0]]); o.connect(g).connect(out); o.start(a); o.stop(a+.04);}},
+  tik(ac,out,t0,vol=.08){const o=ac.createOscillator(), g=ac.createGain(); o.type='triangle'; o.frequency.value=1900; env(g,t0,[[.002,vol],[.03,0]]); o.connect(g).connect(out); o.start(t0); o.stop(t0+.04);},
+  sruput(ac,out,t0,dur=.55,vol=.2){const n=sumberNoise(ac,t0,dur,Math.floor(t0*41)), f=ac.createBiquadFilter(); f.type='bandpass'; f.Q.value=6;
+    f.frequency.setValueAtTime(700,t0); f.frequency.linearRampToValueAtTime(1400,t0+dur); const am=ac.createOscillator(), ag=ac.createGain(), g=ac.createGain();
+    am.frequency.value=24; ag.gain.value=vol*.6; am.connect(ag).connect(g.gain); env(g,t0,[[.06,vol],[dur*.8,vol*.7],[dur,0]]); n.connect(f).connect(g).connect(out); am.start(t0); am.stop(t0+dur);
+    for(let i=0;i<3;i++){const a=t0+.12+i*.14, o=ac.createOscillator(), gg=ac.createGain(); o.frequency.setValueAtTime(320+i*40,a); o.frequency.exponentialRampToValueAtTime(620+i*60,a+.06);
+      env(gg,a,[[.005,vol*.45],[.07,0]]); o.connect(gg).connect(out); o.start(a); o.stop(a+.08);}},
   dengung(ac, out, t0, t1, vol=.16, naik=.6, turun=.4){
     const o=ac.createOscillator(), o2=ac.createOscillator(), f=ac.createBiquadFilter(), g=ac.createGain(), am=ac.createOscillator(), ag=ac.createGain();
     o.type='sawtooth'; o2.type='sawtooth'; o.frequency.value=172; o2.frequency.value=176.5;
@@ -77,7 +93,19 @@ function jadwalEfek(ac, out){
   EFEK.cus(ac,out,W2.sengat,.32);
   EFEK.siulTurun(ac,out,W2.lumpuh[0],1.15,.12);
   EFEK.pop(ac,out,W2.telur,.32); EFEK.ting(ac,out,W2.telur+.05,.12);
-  EFEK.dengung(ac,out,W2.pergi,WAKTU.dur,.14,.15,.25);
+  EFEK.dengung(ac,out,W2.pergi,W2.pergi+.7,.14,.15,.25);
+  /* adegan 3 */
+  const W3=WAKTU.s3;
+  EFEK.burung(ac,out,18.0,3300);
+  [0,.12,.24].forEach(d=>EFEK.klik(ac,out,W3.bangun[1]+d,.12));
+  EFEK.krek(ac,out,W3.tetas-.1,.2);
+  EFEK.lalat(ac,out,W3.potA-.05,W3.bungkus[1],.09);
+  EFEK.tweng(ac,out,W3.lalatKena,208,.14);
+  for(let i=0;i<4;i++) EFEK.sret(ac,out,W3.bungkus[0]+i*.17,.15,.13);
+  for(let i=0;i<14;i++) EFEK.tik(ac,out,W3.potB+.05+i*.14,.07);
+  [.25,.75].forEach(f=>{const a=W3.potB+(W3.potC-W3.potB)*f; EFEK.jangkrik(ac,out,a-.2,.05); EFEK.jangkrik(ac,out,a+.1,.05);});
+  EFEK.burung(ac,out,W3.potC+.1,3500);
+  W3.sedot.forEach(a=>EFEK.sruput(ac,out,a,.55,.2));
 }
 async function campurSuara(voArrayBuf){
   const ac=new OfflineAudioContext(2,Math.ceil(WAKTU.dur*SR),SR);

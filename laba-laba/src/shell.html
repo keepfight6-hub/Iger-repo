@@ -32,7 +32,7 @@ button:active{background:#33493e}
   <div id="layar"><canvas id="kanvas"></canvas><div id="muat">Menyiapkan hutan…</div></div>
   <div id="bar">
     <button id="putar">Putar</button>
-    <input id="geser" type="range" min="0" max="17.72" step="0.01" value="0" aria-label="Waktu">
+    <input id="geser" type="range" min="0" max="29.72" step="0.01" value="0" aria-label="Waktu">
     <span id="waktu">0,00 dtk</span>
     <button id="btnLembar">Lembar</button>
     <button id="btnPenuh">Layar penuh</button>
@@ -56,7 +56,7 @@ window.addEventListener('unhandledrejection',e=>{const g=document.getElementById
 /* ==== PEMUTAR */
 const $=id=>document.getElementById(id);
 let t=0, main=false, mulaiJam=0, mulaiT=0, ctxA=null, bufCampur=null, srcA=null;
-const LEMBAR_T=[11.2,13.1,16.9];
+const LEMBAR_T=[21.9,24.0,27.6];
 function tampil(tt){t=clamp(tt,0,WAKTU.dur); frame(t); $('geser').value=t; $('waktu').textContent=t.toFixed(2).replace('.',',')+' dtk';}
 function voBytes(){if(!window.VO_B64)return null;const s=atob(window.VO_B64),a=new Uint8Array(s.length);for(let i=0;i<s.length;i++)a[i]=s.charCodeAt(i);return a.buffer;}
 async function siapSuara(){if(bufCampur)return; bufCampur=await campurSuara(voBytes());}
