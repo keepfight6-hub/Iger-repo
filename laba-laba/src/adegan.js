@@ -1,0 +1,475 @@
+/* =====================================================================
+   gaya.md — "Laba-laba Zombie" (racikan)
+   - Dunia & kamera: Sejarah 3D Sinematik — three.js, lensa 40°, kamera
+     rendah, satu matahari pagi rendah dari belakang-kiri (backlight),
+     kabut berlapis, debu cahaya, bloom 2 tingkat, god-ray, ACES,
+     split-tone teal/hangat, tilt-shift, vinyet, grain.
+   - Palet: kanopi #1F3A30 · kabut #A9C2A6 · daun #4E7A3A · sinar #FFD08A
+     · benang jaring #FFF1CF · aksen dingin #9FE8FF
+   - Tokoh: Kartun Cutout Deadpan — papan kertas 2D di dalam dunia 3D,
+     garis cokelat #3A2516 tebal, cel 1–2 tingkat, mata titik, wajah datar,
+     sendi kaki berputar. Kena rim light hangat dari matahari.
+   - Laba-laba: Leucauge/Plesiometa argyra (perut perak bergaris).
+     Larva: krem putih, mata setengah tutup, pegang stik game berantena.
+   - Teks: tanpa subtitle. Hanya 1 label (titik + garis siku + Gloock).
+   - Transisi: potong ganti sudut kamera + whoosh, adegan baru masuk
+     dengan "punch" kecil.
+   - Suara: VO user + SFX sintesis sendiri (Web Audio, tanpa ElevenLabs).
+   - Tanda tangan gerak: tiap tombol stik ditekan, kaki laba-laba
+     tersentak serempak + jaring bergetar "tweng".
+   ===================================================================== */
+
+/* ==== [0] WAKTU (detik dari VO) */
+const WAKTU = {
+  potA: 1.72, potB: 3.6, potC: 6.12, dur: 8.6,
+  stikMuncul: 4.02,
+  tekan: [6.5, 6.8, 7.06, 7.32],
+  label: 7.55, tawon: 7.95
+};
+const KATA = [
+  {w:'coba',t0:.08,t1:.3},{w:'perhatiin',t0:.32,t1:.85},{w:'laba-laba',t0:.88,t1:1.25},{w:'ini',t0:1.27,t1:1.5},
+  {w:'masih',t0:1.9,t1:2.2},{w:'hidup',t0:2.22,t1:2.5},{w:'dan',t0:2.52,t1:2.65},{w:'bikin',t0:2.66,t1:2.95},{w:'jaring',t0:2.97,t1:3.45},
+  {w:'tapi',t0:3.78,t1:4.0},{w:'sebenarnya',t0:4.02,t1:4.86},{w:'seluruh',t0:4.95,t1:5.65},{w:'tindakannya',t0:5.68,t1:6.1},
+  {w:'udah',t0:6.15,t1:6.45},{w:'dikendaliin',t0:6.48,t1:7.3},{w:'oleh',t0:7.32,t1:7.52},{w:'larva',t0:7.55,t1:7.76},{w:'tawon',t0:7.8,t1:8.32}
+];
+
+/* ==== [1] PERKAKAS */
+const W = 1080, H = 1920;
+const AMAN = {atas:180, bawah:1620, kiri:70, kanan:930};
+const lerp=(a,b,k)=>a+(b-a)*k, clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x));
+const seg=(t,a,b)=>clamp((t-a)/(b-a));
+const sstep=(a,b,t)=>{const k=seg(t,a,b);return k*k*(3-2*k);};
+const E={in:k=>k*k*k, out:k=>1-(1-k)**3, io:k=>k<.5?4*k*k*k:1-((-2*k+2)**3)/2,
+  s:k=>k*k*k*(k*(k*6-15)+10), back:k=>{const c=1.70158;return 1+(c+1)*((k-1)**3)+c*((k-1)**2);}};
+const hash=n=>{n=Math.sin(n*127.1+311.7)*43758.5453;return n-Math.floor(n);};
+const rng=s=>()=>((s=(s*1664525+1013904223)>>>0)/4294967296);
+const nz=(t,b=0)=>{const i=Math.floor(t),f=t-i,u=f*f*(3-2*f);return lerp(hash(i+b*57)*2-1,hash(i+1+b*57)*2-1,u);};
+const kanvas=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c;};
+const C=h=>new THREE.Color(h).convertSRGBToLinear();
+const V3=(x,y,z)=>new THREE.Vector3(x,y,z);
+
+const PAL = {kanopi:'#1F3A30', kabut:'#A9C2A6', daun:'#4E7A3A', daunT:'#7FA552', sinar:'#FFD08A',
+  benang:'#FFF1CF', tinta:'#3A2516', krem:'#F3EAD6', dingin:'#9FE8FF'};
+const MATAHARI = V3(-.22,.34,-.91).normalize();
+
+/* ==== [2] RENDERER + PASCA */
+const REN = new THREE.WebGLRenderer({antialias:false, preserveDrawingBuffer:true, alpha:false});
+REN.setPixelRatio(1); REN.setSize(W,H,false);
+REN.outputEncoding = THREE.LinearEncoding; REN.toneMapping = THREE.NoToneMapping;
+REN.shadowMap.enabled = true; REN.shadowMap.type = THREE.PCFSoftShadowMap;
+const S = new THREE.Scene();
+const CAM = new THREE.PerspectiveCamera(40, W/H, .05, 3000);
+
+const rtOpt = {type:THREE.HalfFloatType, format:THREE.RGBAFormat, minFilter:THREE.LinearFilter, magFilter:THREE.LinearFilter};
+const RT = REN.capabilities.isWebGL2 && THREE.WebGLMultisampleRenderTarget
+  ? Object.assign(new THREE.WebGLMultisampleRenderTarget(W,H,rtOpt),{samples:4})
+  : new THREE.WebGLRenderTarget(W,H,rtOpt);
+const mkRT=(w,h)=>new THREE.WebGLRenderTarget(w,h,rtOpt);
+const B1a=mkRT(W/4,H/4), B1b=mkRT(W/4,H/4), B2a=mkRT(W/8,H/8), B2b=mkRT(W/8,H/8), TSa=mkRT(W/2,H/2), TSb=mkRT(W/2,H/2);
+const QS = new THREE.Scene(), QC = new THREE.OrthographicCamera(-1,1,1,-1,0,1);
+const QUAD = new THREE.Mesh(new THREE.PlaneGeometry(2,2)); QS.add(QUAD);
+const VSQ = 'varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}';
+const SH = {
+  terang: new THREE.ShaderMaterial({uniforms:{tex:{value:null},amb:{value:1.0}},vertexShader:VSQ,fragmentShader:`
+    uniform sampler2D tex;uniform float amb;varying vec2 vUv;
+    void main(){vec3 c=vec3(0.);vec2 px=vec2(1.)/vec2(${W}.,${H}.);
+      for(int i=0;i<4;i++){vec2 o=vec2(float(i/2),float(i-(i/2)*2))*1.5-0.75;c+=max(texture2D(tex,vUv+o*px*2.).rgb,0.);}
+      c*=.25;float l=max(c.r,max(c.g,c.b));float k=max(l-amb,0.)/max(l,1e-4);gl_FragColor=vec4(c*k,1.);}`}),
+  turun: new THREE.ShaderMaterial({uniforms:{tex:{value:null}},vertexShader:VSQ,fragmentShader:`
+    uniform sampler2D tex;varying vec2 vUv;void main(){gl_FragColor=vec4(max(texture2D(tex,vUv).rgb,0.),1.);}`}),
+  blur: new THREE.ShaderMaterial({uniforms:{tex:{value:null},arah:{value:new THREE.Vector2()}},vertexShader:VSQ,fragmentShader:`
+    uniform sampler2D tex;uniform vec2 arah;varying vec2 vUv;
+    void main(){vec3 c=texture2D(tex,vUv).rgb*.227;
+      c+=(texture2D(tex,vUv+arah*1.384).rgb+texture2D(tex,vUv-arah*1.384).rgb)*.316;
+      c+=(texture2D(tex,vUv+arah*3.230).rgb+texture2D(tex,vUv-arah*3.230).rgb)*.070;
+      gl_FragColor=vec4(c,1.);}`}),
+  akhir: new THREE.ShaderMaterial({uniforms:{
+      sc:{value:null},b1:{value:null},b2:{value:null},ts:{value:null},
+      surya:{value:new THREE.Vector2(.3,.8)},suryaA:{value:1},tilt:{value:.45},fokusY:{value:.5},
+      exposure:{value:.95},kilat:{value:0}},vertexShader:VSQ,fragmentShader:`
+    uniform sampler2D sc,b1,b2,ts;uniform vec2 surya;uniform float suryaA,tilt,fokusY,exposure,kilat;varying vec2 vUv;
+    vec3 aces(vec3 x){return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.);}
+    void main(){
+      vec2 d=vUv-.5;float ca=.0018*length(d)*2.;
+      vec3 c=vec3(texture2D(sc,vUv+d*ca).r,texture2D(sc,vUv).g,texture2D(sc,vUv-d*ca).b);
+      c=max(c,0.);
+      float m=smoothstep(.0,.42,abs(vUv.y-fokusY))*tilt;
+      c=mix(c,texture2D(ts,vUv).rgb,clamp(m,0.,1.));
+      c+=texture2D(b1,vUv).rgb*.55+texture2D(b2,vUv).rgb*.75;
+      vec3 gr=vec3(0.);vec2 st=(surya-vUv)/28.;vec2 p=vUv;float w=1.;
+      for(int i=0;i<28;i++){p+=st;gr+=texture2D(b2,p).rgb*w;w*=.94;}
+      c+=gr*.085*suryaA*vec3(1.,.86,.6);
+      c*=exposure;
+      float L=dot(c,vec3(.2126,.7152,.0722));
+      c+=mix(vec3(-.012,.01,.03),vec3(.03,.012,-.02),smoothstep(.05,.6,L));
+      c=aces(c);
+      c=pow(c,vec3(1./2.2));
+      float v=smoothstep(.95,.32,length(d*vec2(1.,.78)));c*=mix(.58,1.,v);
+      c=mix(c,vec3(1.,.97,.9),kilat);
+      gl_FragColor=vec4(c,1.);}`})
+};
+function pass(mat, out, set){Object.assign(mat.uniforms, {}); set&&set(mat.uniforms); QUAD.material=mat; REN.setRenderTarget(out); REN.render(QS,QC);}
+function pasca(sun2, sunA, tilt, fy, kilat){
+  pass(SH.terang,B1a,u=>{u.tex.value=RT.texture;u.amb.value=.92;});
+  pass(SH.blur,B1b,u=>{u.tex.value=B1a.texture;u.arah.value.set(4/W,0);});
+  pass(SH.blur,B1a,u=>{u.tex.value=B1b.texture;u.arah.value.set(0,4/H);});
+  pass(SH.turun,B2a,u=>{u.tex.value=B1a.texture;});
+  pass(SH.blur,B2b,u=>{u.tex.value=B2a.texture;u.arah.value.set(8/W,0);});
+  pass(SH.blur,B2a,u=>{u.tex.value=B2b.texture;u.arah.value.set(0,8/H);});
+  pass(SH.turun,TSa,u=>{u.tex.value=RT.texture;});
+  pass(SH.blur,TSb,u=>{u.tex.value=TSa.texture;u.arah.value.set(3/W,0);});
+  pass(SH.blur,TSa,u=>{u.tex.value=TSb.texture;u.arah.value.set(0,3/H);});
+  pass(SH.akhir,null,u=>{u.sc.value=RT.texture;u.b1.value=B1a.texture;u.b2.value=B2a.texture;u.ts.value=TSa.texture;
+    u.surya.value.copy(sun2);u.suryaA.value=sunA;u.tilt.value=tilt;u.fokusY.value=fy;u.kilat.value=kilat;});
+}
+
+/* ==== [3] TEKSTUR KANVAS (dipanggang sekali) */
+function texDaun(seed, warna, warnaT){
+  const c=kanvas(512,512), x=c.getContext('2d'), r=rng(seed);
+  const daun=new Path2D('M256 500 C 120 420 40 300 60 170 C 80 80 170 20 256 10 C 342 20 432 80 452 170 C 472 300 392 420 256 500 Z');
+  const g=x.createLinearGradient(80,60,430,470); g.addColorStop(0,warnaT); g.addColorStop(1,warna);
+  x.fillStyle=g; x.fill(daun); x.save(); x.clip(daun);
+  for(let i=0;i<260;i++){x.fillStyle=`rgba(${r()<.5?'20,40,10':'200,230,140'},${.04+r()*.06})`;x.beginPath();x.arc(r()*512,r()*512,2+r()*14,0,7);x.fill();}
+  x.strokeStyle='rgba(235,245,190,.5)'; x.lineWidth=7; x.beginPath(); x.moveTo(256,500); x.quadraticCurveTo(250,250,256,18); x.stroke();
+  x.lineWidth=3; x.strokeStyle='rgba(225,240,180,.35)';
+  for(let i=0;i<9;i++){const y=440-i*46; x.beginPath(); x.moveTo(254,y); x.quadraticCurveTo(160,y-40,80+i*6,y-70-i*4); x.moveTo(258,y); x.quadraticCurveTo(352,y-40,432-i*6,y-70-i*4); x.stroke();}
+  for(let i=0;i<14;i++){x.fillStyle='rgba(90,60,20,.18)';x.beginPath();x.arc(r()*512,r()*512,3+r()*9,0,7);x.fill();}
+  x.restore();
+  const t=new THREE.CanvasTexture(c); t.encoding=THREE.sRGBEncoding; t.anisotropy=4; return t;
+}
+function texKulit(){
+  const c=kanvas(256,512), x=c.getContext('2d'), r=rng(7);
+  x.fillStyle='#4a3a2a'; x.fillRect(0,0,256,512);
+  for(let i=0;i<70;i++){x.strokeStyle=`rgba(${r()<.5?'20,14,8':'120,100,70'},${.25+r()*.3})`;x.lineWidth=2+r()*6;
+    const xx=r()*256;x.beginPath();x.moveTo(xx,0);x.bezierCurveTo(xx+r()*30-15,170,xx+r()*30-15,340,xx+r()*20-10,512);x.stroke();}
+  for(let i=0;i<40;i++){x.fillStyle=`rgba(110,140,70,${.2+r()*.3})`;x.beginPath();x.ellipse(r()*256,r()*512,6+r()*20,4+r()*10,0,0,7);x.fill();}
+  const t=new THREE.CanvasTexture(c); t.encoding=THREE.sRGBEncoding; t.wrapS=t.wrapT=THREE.RepeatWrapping; return t;
+}
+function texLembut(){
+  const c=kanvas(256,256), x=c.getContext('2d'), r=rng(3);
+  for(let i=0;i<26;i++){const px=60+r()*136,py=70+r()*116,rr=30+r()*60;
+    const g=x.createRadialGradient(px,py,0,px,py,rr); g.addColorStop(0,'rgba(255,255,255,.22)'); g.addColorStop(1,'rgba(255,255,255,0)');
+    x.fillStyle=g; x.fillRect(0,0,256,256);}
+  return new THREE.CanvasTexture(c);
+}
+function texTitik(){
+  const c=kanvas(64,64), x=c.getContext('2d'); const g=x.createRadialGradient(32,32,0,32,32,32);
+  g.addColorStop(0,'rgba(255,255,255,1)'); g.addColorStop(.35,'rgba(255,255,255,.5)'); g.addColorStop(1,'rgba(255,255,255,0)');
+  x.fillStyle=g; x.fillRect(0,0,64,64); return new THREE.CanvasTexture(c);
+}
+
+/* ==== [4] LANGIT & CAHAYA */
+const LANGIT = new THREE.Mesh(new THREE.SphereGeometry(1500,32,16), new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,fog:false,
+  uniforms:{surya:{value:MATAHARI},atas:{value:C('#0E211B')},tengah:{value:C('#5F8468')},hangat:{value:C('#FFC98A')}},
+  vertexShader:'varying vec3 vD;void main(){vD=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+  fragmentShader:`uniform vec3 surya,atas,tengah,hangat;varying vec3 vD;
+    void main(){float h=vD.y;vec3 c=mix(tengah,atas,smoothstep(.0,.75,h));c=mix(c,tengah*.7,smoothstep(.0,-.4,h));
+      float s=max(dot(vD,surya),0.);c+=hangat*(pow(s,6.)*.9+pow(s,60.)*2.5)+vec3(5.,4.2,3.)*smoothstep(.9985,.9993,s);
+      gl_FragColor=vec4(c,1.);}`}));
+S.add(LANGIT);
+S.fog = new THREE.FogExp2(new THREE.Color('#6E8F6A').convertSRGBToLinear(), .0042);
+const LMT = new THREE.DirectionalLight(C('#FFD7A0'), 4.2);
+LMT.position.copy(MATAHARI).multiplyScalar(80); LMT.target.position.set(0,18,0);
+LMT.castShadow = true; LMT.shadow.mapSize.set(2048,2048);
+Object.assign(LMT.shadow.camera,{left:-40,right:40,top:40,bottom:-40,near:1,far:220}); LMT.shadow.bias=-.0006;
+S.add(LMT, LMT.target);
+S.add(new THREE.HemisphereLight(C('#8FB48A'), C('#1E2A16'), .26));
+const ISI = new THREE.DirectionalLight(C('#7FA8D8'), .7); ISI.position.set(30,10,40); S.add(ISI);
+
+/* ==== [5] DUNIA HUTAN */
+const PUSAT = V3(0,20,0);              /* pusat jaring (1 satuan = 1 cm) */
+const TK = texKulit();
+const bhnKayu = new THREE.MeshStandardMaterial({map:TK, bumpMap:TK, bumpScale:.4, roughness:.95, color:C('#c8b8a0')});
+const bhnBatang = new THREE.MeshStandardMaterial({map:TK, roughness:1, color:C('#3a3428')});
+function ranting(titik, r0, r1){
+  const kurva=new THREE.CatmullRomCurve3(titik.map(p=>V3(...p)));
+  const g=new THREE.TubeGeometry(kurva,40,1,10,false); const pos=g.attributes.position, n=g.attributes.normal;
+  const tmp=V3(0,0,0);
+  for(let i=0;i<pos.count;i++){const u=Math.floor(i/11)/40; const rr=lerp(r0,r1,u);
+    const c=kurva.getPointAt(Math.min(u,1)); tmp.set(pos.getX(i),pos.getY(i),pos.getZ(i)).sub(c).multiplyScalar(rr).add(c); pos.setXYZ(i,tmp.x,tmp.y,tmp.z);}
+  g.computeVertexNormals();
+  const m=new THREE.Mesh(g,bhnKayu); m.castShadow=m.receiveShadow=true; S.add(m); return kurva;
+}
+ranting([[-60,42,-3],[-25,37,-1],[0,36.5,0],[30,38,1],[70,46,-4]],1.4,.9);    /* ranting atas */
+ranting([[-19,-30,-2],[-18,5,0],[-17.5,25,.5],[-19,44,-1]],1.3,.8);             /* batang kiri */
+ranting([[-17.5,24,.5],[-26,31,2],[-34,33,6]],.5,.25);
+
+const daunMat = [texDaun(11,'#33582a','#86ad5a'), texDaun(23,'#2b4a24','#6f9a48'), texDaun(37,'#3d6a2c','#a3c46a')]
+  .map(t=>new THREE.MeshStandardMaterial({map:t, emissiveMap:t, emissive:C('#B8D86A'), emissiveIntensity:.42, alphaTest:.5, side:THREE.DoubleSide, roughness:.6, metalness:0}));
+const DAUN = [];
+function daun(x,y,z,s,rx,ry,rz,k=0,goyang=1){
+  const m=new THREE.Mesh(new THREE.PlaneGeometry(s,s,1,1), daunMat[k%3]); m.position.set(x,y,z); m.rotation.set(rx,ry,rz);
+  m.castShadow=true; m.receiveShadow=true; S.add(m); DAUN.push({m,rx,ry,rz,b:DAUN.length,goyang}); return m;
+}
+/* daun penahan jaring (kanan) + daun tengah */
+daun(19,17,-1,15,-.2,-.5,.9,0,.4); daun(23,26,-4,13,.2,-.8,.4,2,.4); daun(16,8,2,10,-.6,.3,1.6,1,.5);
+daun(-24,30,1,10,.1,.5,-.7,2,.6); daun(-22,12,-3,12,-.3,.7,-1.2,0,.5);
+/* lapisan depan (kabur karena tilt-shift) */
+daun(9,2,24,16,-1.0,.25,.5,1,1.2); daun(-6,-1,30,18,-1.1,-.3,-.4,0,1.2); daun(14,6,16,9,-.5,-.6,1.1,2,1);
+daun(-13,8,19,11,-.7,.6,-.9,1,1);
+/* lapisan tengah-belakang */
+{const r=rng(99); for(let i=0;i<70;i++){const z=-15-r()*120, x=(r()-.5)*(80+(-z)*1.6), y=r()*60-5;
+  daun(x,y,z,10+r()*16,r()*1.2-.6,r()*2-1,r()*6,i,.6);} }
+/* batang pohon jauh */
+{const r=rng(5); const geo=new THREE.CylinderGeometry(1,1.25,1,10,1,true);
+  for(let i=0;i<70;i++){const jauh=i>8, z=jauh?-110-r()*420:-55-r()*30, x=jauh?(r()-.5)*(160+(-z)*1.5):(r()<.5?-1:1)*(28+r()*30), rr=jauh?2+r()*6:5+r()*4;
+    const m=new THREE.Mesh(geo,bhnBatang); m.scale.set(rr,420,rr); m.position.set(x,150,z); S.add(m);} }
+/* sulur menggantung */
+{const r=rng(17); for(let i=0;i<14;i++){const x=(r()-.5)*120,z=-20-r()*90,y0=70; const pts=[];
+  for(let k=0;k<6;k++)pts.push([x+(r()-.5)*4,y0-k*9,z+(r()-.5)*3]); ranting(pts,.35,.25);} }
+
+/* kabut billboard 3 lapis */
+const TL = texLembut(); const KABUT=[];
+{const r=rng(41); for(let i=0;i<26;i++){const z=i<6?lerp(-4,-10,r()):(i<16?-25-r()*40:-110-r()*160);
+  const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:TL,color:C(i<6?'#FFE6C0':'#DCE8D2'),transparent:true,opacity:i<6?.07:.22,depthWrite:false,fog:true}));
+  const s=i<6?30+r()*20:(i<16?60+r()*50:150+r()*120); sp.scale.set(s,s*.45,1);
+  sp.position.set((r()-.5)*(i<6?50:220),i<6?r()*30:r()*70-10,z); S.add(sp); KABUT.push({sp,x0:sp.position.x,v:.4+r()*1.2});}}
+/* debu cahaya */
+const DEBU_N=420; const debuG=new THREE.BufferGeometry(); const debuP=new Float32Array(DEBU_N*3); const DEBU0=[];
+{const r=rng(77); for(let i=0;i<DEBU_N;i++)DEBU0.push([(r()-.5)*70,r()*50-4,(r()-.5)*50+4,r(),r()]);}
+debuG.setAttribute('position',new THREE.BufferAttribute(debuP,3));
+const DEBU=new THREE.Points(debuG,new THREE.PointsMaterial({map:texTitik(),size:.13,color:new THREE.Color(1.8,1.45,.9),transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));
+S.add(DEBU);
+
+/* ==== [6] JARING */
+const JR = {rad:[], N:30};
+{const r=rng(13); for(let i=0;i<JR.N;i++){const a=i/JR.N*Math.PI*2+(r()-.5)*.08; JR.rad.push({a, R:12+r()*2.2-(Math.sin(a)<-.5?1.5:0)});}}
+const jaringMat = new THREE.LineBasicMaterial({color:new THREE.Color(2.4,2.15,1.6), transparent:true, opacity:.75, fog:false});
+const jaringTipis = new THREE.LineBasicMaterial({color:new THREE.Color(1.3,1.2,.95), transparent:true, opacity:.5, fog:false});
+const JRG = new THREE.Group(); JRG.position.copy(PUSAT); S.add(JRG);
+{ const p=[]; JR.rad.forEach(k=>{p.push(Math.cos(k.a)*.5,Math.sin(k.a)*.5,0,Math.cos(k.a)*k.R,Math.sin(k.a)*k.R,0);});
+  for(let i=0;i<JR.N;i++){const a=JR.rad[i],b=JR.rad[(i+1)%JR.N];p.push(Math.cos(a.a)*a.R,Math.sin(a.a)*a.R,0,Math.cos(b.a)*b.R,Math.sin(b.a)*b.R,0);}
+  /* tali penambat ke ranting & daun */
+  const tam=[[0,13,16.5,0],[7,9,16.6,0],[-7,10,14,0],[-12,2,-17.4,4],[-10,-7,-17.6,-9],[12,-3,15,-5],[3,-13,10,-19],[-4,-13,-14,-24]];
+  tam.forEach(([x0,y0,x1,y1])=>p.push(x0,y0,0,x1,y1,0));
+  const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(p,3)); JRG.add(new THREE.LineSegments(g,jaringMat)); }
+/* spiral lengket (dari luar ke dalam) */
+const SPIR = {belok:11, n:900, r0:11.6, r1:2.2};
+const spirTitik = u=>{const f=u*SPIR.belok*Math.PI*2, rr=lerp(SPIR.r0,SPIR.r1,u); return [Math.cos(f)*rr, Math.sin(f)*rr];};
+const spirG = new THREE.BufferGeometry();
+{ const p=[]; for(let i=0;i<SPIR.n;i++){const a=spirTitik(i/SPIR.n),b=spirTitik((i+1)/SPIR.n);p.push(a[0],a[1],0,b[0],b[1],0);}
+  spirG.setAttribute('position',new THREE.Float32BufferAttribute(p,3)); }
+const SPIRAL = new THREE.LineSegments(spirG, jaringTipis); JRG.add(SPIRAL);
+/* embun */
+const EMB_N=160; const EMB=new THREE.InstancedMesh(new THREE.SphereGeometry(.05,8,6), new THREE.MeshBasicMaterial({color:0xffffff,fog:false}), EMB_N);
+{const r=rng(55), o=new THREE.Object3D(); for(let i=0;i<EMB_N;i++){const k=JR.rad[Math.floor(r()*JR.N)], d=1+r()*(k.R-1.2);
+  o.position.set(Math.cos(k.a)*d,Math.sin(k.a)*d,0); const s=.6+r()*1.4; o.scale.set(s,s,s); o.updateMatrix(); EMB.setMatrixAt(i,o.matrix);
+  EMB.setColorAt(i,new THREE.Color(1,1,1).multiplyScalar(.4+r()*1.1));}}
+JRG.add(EMB);
+
+/* ==== [7] TOKOH CUTOUT (papan kertas) */
+const TINTA=PAL.tinta;
+function papan(ukuran, px){
+  const cv=kanvas(px,px), cvB=kanvas(px,px);
+  const tx=new THREE.CanvasTexture(cv); tx.encoding=THREE.sRGBEncoding; tx.anisotropy=8;
+  const txB=new THREE.CanvasTexture(cvB); txB.encoding=THREE.sRGBEncoding;
+  const g=new THREE.Group();
+  const depan=new THREE.Mesh(new THREE.PlaneGeometry(ukuran,ukuran), new THREE.MeshBasicMaterial({map:tx,transparent:true,alphaTest:.5,side:THREE.FrontSide,fog:false}));
+  const blk=new THREE.Mesh(new THREE.PlaneGeometry(ukuran,ukuran), new THREE.MeshBasicMaterial({map:txB,transparent:true,alphaTest:.5,side:THREE.DoubleSide,fog:false}));
+  blk.position.z=-.035; g.add(blk, depan); return {g,cv,cvB,tx,txB,ctx:cv.getContext('2d'),u:px/ukuran};
+}
+function perbaruiPunggung(p){const b=p.cvB.getContext('2d'); b.clearRect(0,0,p.cvB.width,p.cvB.height); b.drawImage(p.cv,0,0);
+  b.globalCompositeOperation='source-in'; b.fillStyle='#E4D3B4'; b.fillRect(0,0,p.cvB.width,p.cvB.height); b.globalCompositeOperation='source-over'; p.txB.needsUpdate=true;}
+function bentuk(x, path, isi, bayang, lw=14){
+  x.fillStyle=isi; x.fill(path);
+  if(bayang){x.save(); x.clip(path); bayang(); x.restore();}
+  x.lineWidth=lw; x.strokeStyle=TINTA; x.lineJoin='round'; x.stroke(path);
+}
+const elips=(cx,cy,rx,ry,rot=0)=>{const p=new Path2D(); p.ellipse(cx,cy,rx,ry,rot,0,Math.PI*2); return p;};
+
+const LB = papan(7.4, 1024);      /* laba-laba: 1024 px untuk 7,4 cm */
+const LV = papan(2.6, 640);       /* larva + stik */
+S.add(LB.g); LB.g.add(LV.g); LV.g.position.set(.05,-1.55,.16);
+
+/* kaki: [x pinggul, y pinggul, sudut paha, sudut betis] dalam px kanvas, sisi kiri; kanan dicerminkan */
+const KAKI0 = [[-40,-10,-2.3,-.55],[-46,10,-2.75,-1.05],[-46,30,2.85,1.9],[-38,48,2.35,1.55]];
+function gambarLabaLaba(t, k){
+  const x=LB.ctx, c=LB.cv; x.setTransform(1,0,0,1,0,0); x.clearRect(0,0,c.width,c.height);
+  x.translate(512,470); x.lineCap='round'; x.lineJoin='round';
+  /* kaki */
+  for(const sisi of [-1,1]) KAKI0.forEach((kk,i)=>{
+    const [hx,hy,a0,b0]=kk; const fase=t*k.langkah*7+i*1.7+(sisi>0?Math.PI:0);
+    let a=a0+Math.sin(fase)*.16*k.jalan+(k.sentak[i%2]||0)*(i<2?-.55:.45);
+    let b=b0+Math.max(0,Math.cos(fase))*.25*k.jalan+(k.sentak[(i+1)%2]||0)*.35;
+    const L1=150+(i==1?16:0), L2=170+(i==0?40:0)-(i==3?10:0);
+    const p0=[hx*sisi, hy], p1=[p0[0]+Math.cos(a)*L1*sisi*-1, p0[1]+Math.sin(a)*L1];
+    const p2=[p1[0]+Math.cos(a+b)*L2*sisi*-1, p1[1]+Math.sin(a+b)*L2];
+    x.strokeStyle=TINTA; x.lineWidth=30; x.beginPath(); x.moveTo(...p0); x.lineTo(...p1); x.lineTo(...p2); x.stroke();
+    x.strokeStyle='#C9C36A'; x.lineWidth=15; x.beginPath(); x.moveTo(...p0); x.lineTo(...p1); x.lineTo(...p2); x.stroke();
+    x.strokeStyle='#6C6A2A'; x.lineWidth=15; x.beginPath(); x.moveTo(lerp(p1[0],p2[0],.55),lerp(p1[1],p2[1],.55)); x.lineTo(...p2); x.stroke();
+    x.fillStyle=TINTA; x.beginPath(); x.arc(...p1,13,0,7); x.fill(); x.fillStyle='#E0DA86'; x.beginPath(); x.arc(...p1,6,0,7); x.fill();
+  });
+  /* perut (perak bergaris khas Leucauge/Plesiometa argyra) */
+  const perut=elips(0,175,108,150);
+  bentuk(x,perut,'#E9E6D8',()=>{
+    x.fillStyle='#C7C4B6'; x.beginPath(); x.ellipse(52,200,95,150,0,0,7); x.fill();
+    x.strokeStyle='#4F5B2B'; x.lineWidth=16; for(let i=0;i<3;i++){x.beginPath(); x.moveTo(-80,120+i*55); x.quadraticCurveTo(0,150+i*55,80,120+i*55); x.stroke();}
+    x.fillStyle='#E8A23A'; [[-46,250],[46,250],[0,300]].forEach(([px,py])=>{x.beginPath();x.arc(px,py,15,0,7);x.fill();});
+    x.fillStyle='rgba(255,255,255,.55)'; x.beginPath(); x.ellipse(-48,95,22,40,-.4,0,7); x.fill();
+  },16);
+  /* kepala besar (sefalotoraks) */
+  const kep=elips(0,-60,135,118);
+  bentuk(x,kep,'#D9C46A',()=>{x.fillStyle='#B49A44'; x.beginPath(); x.ellipse(60,-20,130,120,0,0,7); x.fill();
+    x.fillStyle='rgba(255,250,220,.5)'; x.beginPath(); x.ellipse(-62,-118,30,16,-.5,0,7); x.fill();},16);
+  /* pipi */
+  x.fillStyle='rgba(247,140,160,.5)'; x.beginPath(); x.ellipse(-82,-30,24,13,0,0,7); x.ellipse(82,-30,24,13,0,0,7); x.fill();
+  /* mata bulat kecil, pupil titik */
+  const kd=k.kedip; const ex=k.lirik[0]*9, ey=k.lirik[1]*9;
+  for(const s of [-1,1]){ x.fillStyle='#fff'; x.lineWidth=9; x.strokeStyle=TINTA;
+    x.beginPath(); x.ellipse(s*46,-74,30,30*(1-kd*.9),0,0,7); x.fill(); x.stroke();
+    if(kd<.6){x.fillStyle='#111'; x.beginPath(); x.arc(s*46+ex,-74+ey,9+(k.kaget||0)*-3,0,7); x.fill();} }
+  /* mulut datar */
+  x.strokeStyle=TINTA; x.lineWidth=9; x.beginPath(); x.moveTo(-20,-12); x.lineTo(20,-12+(k.mulut||0)); x.stroke();
+  /* taring mini */
+  x.fillStyle='#3A2516'; x.beginPath(); x.moveTo(-26,40); x.lineTo(-16,62); x.lineTo(-8,40); x.fill(); x.beginPath(); x.moveTo(26,40); x.lineTo(16,62); x.lineTo(8,40); x.fill();
+  /* rim light hangat dari kiri-atas (matahari) + tint */
+  x.setTransform(1,0,0,1,0,0); x.globalCompositeOperation='source-atop';
+  const g=x.createLinearGradient(160,120,700,820); g.addColorStop(0,'rgba(255,214,150,.42)'); g.addColorStop(.45,'rgba(255,214,150,0)'); g.addColorStop(1,'rgba(40,70,60,.22)');
+  x.fillStyle=g; x.fillRect(0,0,1024,1024); x.globalCompositeOperation='source-over';
+  LB.tx.needsUpdate=true; perbaruiPunggung(LB);
+}
+function gambarLarva(t, k){
+  const x=LV.ctx, c=LV.cv; x.setTransform(1,0,0,1,0,0); x.clearRect(0,0,c.width,c.height);
+  x.translate(320,330); x.lineCap='round'; x.lineJoin='round';
+  /* stik game (muncul pop) */
+  const sp=k.stik;
+  if(sp>0.01){ x.save(); x.translate(40,95); x.scale(sp,sp); x.rotate(-.12+(k.tekan||0)*.06);
+    /* antena + gelombang sinyal */
+    x.strokeStyle=TINTA; x.lineWidth=10; x.beginPath(); x.moveTo(70,-48); x.lineTo(112,-140); x.stroke();
+    x.fillStyle='#E8463A'; x.beginPath(); x.arc(112,-140,16,0,7); x.fill(); x.lineWidth=7; x.stroke();
+    if(k.sinyal>0){x.strokeStyle=`rgba(159,232,255,${k.sinyal})`; x.lineWidth=8;
+      for(let i=1;i<=3;i++){x.beginPath(); x.arc(112,-140,20+i*22,-1.2,-.1); x.stroke(); x.beginPath(); x.arc(112,-140,20+i*22,Math.PI+.1,Math.PI+1.2); x.stroke();}}
+    const bd=new Path2D('M -120 -40 Q -150 -50 -165 20 Q -175 80 -130 85 Q -100 85 -75 45 L 75 45 Q 100 85 130 85 Q 175 80 165 20 Q 150 -50 120 -40 Z');
+    bentuk(x,bd,'#7C8790',()=>{x.fillStyle='#5D6770'; x.fillRect(-180,20,360,80);},12);
+    x.fillStyle='#2C3238'; x.beginPath(); x.arc(-95,5,24,0,7); x.fill();
+    [['#E8463A',95,-12],['#3FA2E8',125,12],['#F2C230',65,12],['#5BC46A',95,36]].forEach(([w,bx,by],i)=>{
+      const ditekan=(k.tombol===i)?1:0; x.fillStyle=w; x.beginPath(); x.arc(bx,by+ditekan*3,13-ditekan*2,0,7); x.fill(); x.lineWidth=5; x.strokeStyle=TINTA; x.stroke();});
+    x.restore(); }
+  /* badan larva bersegmen, melengkung */
+  const p=new Path2D('M -190 40 C -210 -40 -150 -120 -40 -125 C 60 -130 150 -110 175 -40 C 195 20 160 70 90 75 C 20 82 -60 92 -120 90 C -165 88 -185 70 -190 40 Z');
+  bentuk(x,p,'#F4EBD2',()=>{x.fillStyle='#DCCCA6'; x.beginPath(); x.ellipse(20,60,230,70,0,0,7); x.fill();
+    x.strokeStyle='rgba(58,37,22,.55)'; x.lineWidth=7; for(let i=0;i<5;i++){const sx=-120+i*58; x.beginPath(); x.moveTo(sx,-110+i*2); x.quadraticCurveTo(sx+18,-10,sx-4,95); x.stroke();}
+    x.fillStyle='rgba(255,255,255,.6)'; x.beginPath(); x.ellipse(-60,-90,50,14,-.15,0,7); x.fill();},13);
+  /* kepala kecil kecokelatan */
+  const kp=elips(150,-60,62,56);
+  bentuk(x,kp,'#E9C98E',()=>{x.fillStyle='#C9A066'; x.beginPath(); x.ellipse(175,-30,60,55,0,0,7); x.fill();},12);
+  /* mata setengah tertutup — puas, licik */
+  const wink=k.kedip||0;
+  for(const s of [0,1]){const mx=128+s*48, my=-72; x.fillStyle='#fff'; x.beginPath(); x.ellipse(mx,my,15,15,0,0,7); x.fill(); x.lineWidth=6; x.strokeStyle=TINTA; x.stroke();
+    if(s===1&&wink>.5){x.fillStyle='#E9C98E'; x.beginPath(); x.ellipse(mx,my,18,18,0,0,7); x.fill(); x.strokeStyle=TINTA; x.lineWidth=7; x.beginPath(); x.moveTo(mx-15,my+2); x.quadraticCurveTo(mx,my-12,mx+15,my+2); x.stroke(); continue;}
+    x.fillStyle='#111'; x.beginPath(); x.arc(mx+4,my+4,5.5,0,7); x.fill();
+    const tutup=(s===1?Math.max(.55,wink):.55); x.fillStyle='#E9C98E'; x.beginPath(); x.ellipse(mx,my-15+30*tutup*.5,17,15*tutup,0,Math.PI,0); x.fill();
+    x.strokeStyle=TINTA; x.lineWidth=6; x.beginPath(); x.moveTo(mx-16,my-15+30*tutup*.5); x.lineTo(mx+16,my-15+30*tutup*.5-(s?4:-4)); x.stroke(); }
+  /* senyum miring */
+  x.lineWidth=7; x.beginPath(); x.moveTo(135,-30); x.quadraticCurveTo(160,-18+(k.senyum||0)*-6,185,-36); x.stroke();
+  /* tangan mungil (cartoon) memegang stik */
+  if(sp>0.01){x.strokeStyle=TINTA; x.lineWidth=16; x.beginPath(); x.moveTo(60,40); x.lineTo(lerp(60,-30,sp),lerp(40,95,sp)); x.moveTo(120,30); x.lineTo(lerp(120,150,sp),lerp(30,100,sp)); x.stroke();
+    x.strokeStyle='#F4EBD2'; x.lineWidth=6; x.stroke();}
+  x.setTransform(1,0,0,1,0,0); x.globalCompositeOperation='source-atop';
+  const g=x.createLinearGradient(80,60,560,600); g.addColorStop(0,'rgba(255,214,150,.38)'); g.addColorStop(.5,'rgba(255,214,150,0)'); g.addColorStop(1,'rgba(40,70,60,.2)');
+  x.fillStyle=g; x.fillRect(0,0,640,640); x.globalCompositeOperation='source-over';
+  LV.tx.needsUpdate=true; perbaruiPunggung(LV);
+}
+
+/* ==== [8] KAMERA (tiap sudut = satu shot; transisi = potong ganti sudut) */
+function posLaba(t){
+  const u = .55 + .02*Math.min(t,5.9) + .004*Math.max(0,t-5.9);
+  const p=spirTitik(u); return {u, x:PUSAT.x+p[0], y:PUSAT.y+p[1]};
+}
+const SHOT = [
+  /* A: hook rendah menembus daun, dolly masuk, menghadap matahari */
+  {a:0, b:WAKTU.potA, dari:o=>V3(o.x+7,o.y-10,24), ke:o=>V3(o.x+2.4,o.y-2.6,9.2), lihat:o=>V3(o.x,o.y+.4,0), fov:[42,36], tilt:.5},
+  /* B: sudut samping kiri, laba-laba sibuk menenun */
+  {a:WAKTU.potA, b:WAKTU.potB, dari:o=>V3(o.x-8.5,o.y+2.5,8.8), ke:o=>V3(o.x-6.8,o.y+1.4,7.6), lihat:o=>V3(o.x,o.y-.3,0), fov:[40,38], tilt:.45},
+  /* C1: dari atas-kanan, dorong ke perut → larva + stik muncul */
+  {a:WAKTU.potB, b:WAKTU.potC, dari:o=>V3(o.x+6,o.y+6.5,9.5), ke:o=>V3(o.x+2.6,o.y+1.4,5.6), lihat:o=>V3(o.x+.1,o.y-1.35,0), fov:[38,34], tilt:.42},
+  /* C2: close-up rendah ke larva & stik, laba-laba tersentak di belakang */
+  {a:WAKTU.potC, b:99, dari:o=>V3(o.x+2.6,o.y-3.4,5.4), ke:o=>V3(o.x+1.9,o.y-3.6,6.6), lihat:o=>V3(o.x+.05,o.y-.7,0), fov:[38,42], tilt:.5}
+];
+function kamera(t){
+  const sh=SHOT.find(s=>t>=s.a&&t<s.b)||SHOT[SHOT.length-1];
+  const k=E.io(seg(t,sh.a,sh.b===99?WAKTU.dur:sh.b));
+  const o=posLaba(t);
+  const pos=sh.dari(o).lerp(sh.ke(o),k); const at=sh.lihat(o);
+  /* punch kecil saat masuk sudut baru */
+  const pc=1-E.out(seg(t,sh.a,sh.a+.35)); pos.sub(at).multiplyScalar(1+pc*.08).add(at);
+  pos.x+=nz(t*.9,1)*.12; pos.y+=nz(t*.8,2)*.12; at.x+=nz(t*.7,3)*.05; at.y+=nz(t*.75,4)*.05;
+  CAM.position.copy(pos); CAM.up.set(Math.sin(nz(t*.4,5)*.02),1,0); CAM.lookAt(at);
+  CAM.fov=lerp(sh.fov[0],sh.fov[1],k); CAM.updateProjectionMatrix();
+  return {sh,k};
+}
+
+/* ==== [9] TEKS (2D) */
+function label(c, t, x0, y0, muncul, teks){
+  const k=E.out(seg(t,muncul,muncul+.45)); if(k<=0) return;
+  const kiri=(x0-AMAN.kiri)>(AMAN.kanan-x0), sx=kiri?-1:1;
+  c.save(); c.font='76px Gloock, Georgia, serif'; const lebar=c.measureText(teks).width+20;
+  const ty=clamp(y0+330,AMAN.atas+120,AMAN.bawah-110), sudutX=kiri?Math.max(x0-150,AMAN.kiri+lebar):Math.min(x0+150,AMAN.kanan-lebar);
+  const ujungX=kiri?Math.max(AMAN.kiri,sudutX-lebar):Math.min(AMAN.kanan,sudutX+lebar);
+  c.lineCap='round';
+  const g=c.createRadialGradient(x0,y0,0,x0,y0,40); g.addColorStop(0,'rgba(255,226,160,.95)'); g.addColorStop(1,'rgba(255,226,160,0)');
+  c.fillStyle=g; c.beginPath(); c.arc(x0,y0,40*k,0,7); c.fill(); c.fillStyle='#FFF4DA'; c.beginPath(); c.arc(x0,y0,11*k,0,7); c.fill();
+  c.strokeStyle='rgba(255,244,218,.95)'; c.lineWidth=5; c.shadowColor='rgba(0,0,0,.55)'; c.shadowBlur=12;
+  const L1=Math.min(1,k*2), L2=clamp(k*2-1);
+  c.beginPath(); c.moveTo(x0,y0); c.lineTo(lerp(x0,sudutX,L1),lerp(y0,ty,L1)); if(L2>0)c.lineTo(lerp(sudutX,ujungX,L2),ty); c.stroke();
+  const kt=E.out(seg(t,muncul+.25,muncul+.75)); c.globalAlpha=kt;
+  c.letterSpacing=lerp(12,2,kt)+'px'; c.textBaseline='top'; c.textAlign=kiri?'right':'left';
+  c.shadowColor='rgba(8,18,12,.9)'; c.shadowBlur=26; c.fillStyle='#FFF4DA'; c.fillText(teks,kiri?sudutX-10:sudutX+10,ty+16);
+  c.letterSpacing='0px'; c.restore();
+}
+function keLayar(v){const p=v.clone().project(CAM); return [(p.x+1)/2*W,(1-p.y)/2*H,p.z];}
+
+/* grain */
+const GRAIN=[0,1,2,3].map(i=>{const c=kanvas(256,256),x=c.getContext('2d'),d=x.createImageData(256,256),r=rng(900+i);
+  for(let j=0;j<d.data.length;j+=4){const v=r()*255;d.data[j]=d.data[j+1]=d.data[j+2]=v;d.data[j+3]=255;} x.putImageData(d,0,0); return c;});
+
+/* ==== [10] SCENE */
+const OUT = document.getElementById('kanvas'); OUT.width=W; OUT.height=H; const OX = OUT.getContext('2d');
+function frame(t){
+  t=clamp(t,0,WAKTU.dur);
+  const {sh}=kamera(t);
+  const o=posLaba(t);
+  /* status tokoh */
+  const tekanIdx=WAKTU.tekan.findIndex(a=>t>=a&&t<a+.24);
+  const lastTekan=WAKTU.tekan.filter(a=>t>=a).pop();
+  const pulsa=lastTekan!==undefined?Math.exp(-(t-lastTekan)*7):0;
+  const dikendali=t>=WAKTU.tekan[0];
+  const jalan=dikendali?0:1;
+  const sentak=dikendali?[Math.sin(WAKTU.tekan.filter(a=>t>=a).length*2.1)*pulsa+ .35*Math.sin(t*3), Math.cos(WAKTU.tekan.filter(a=>t>=a).length*1.7)*pulsa]:[0,0];
+  const kedip=Math.max(0,1-Math.abs(((t+.3)%3.1)-.08)*12);
+  const lirik=t>WAKTU.stikMuncul+.2&&t<WAKTU.potC?[.6,.55]:(dikendali?[nz(t*6,8)*.5*pulsa,-.2]:[0,0]);
+  gambarLabaLaba(t,{jalan,langkah:1,sentak,kedip,lirik,mulut:dikendali?-pulsa*6:0});
+  const stik=E.back(seg(t,WAKTU.stikMuncul,WAKTU.stikMuncul+.4));
+  gambarLarva(t,{stik,tekan:pulsa,tombol:tekanIdx>=0?tekanIdx%4:-1,sinyal:pulsa*.95,
+    kedip:t>WAKTU.tawon&&t<WAKTU.tawon+.4?1:0,senyum:dikendali?1:0});
+  /* posisi laba-laba di jaring + getar jaring saat ditekan */
+  const tweng=pulsa*.22*Math.sin(t*60);
+  LB.g.position.set(o.x+Math.sin(t*9)*.04*jalan, o.y+tweng+Math.sin(t*14)*.05*jalan, PUSAT.z+.12);
+  LB.g.rotation.z=Math.sin(t*1.3)*.04+(dikendali?sentak[0]*.08:0);
+  LV.g.rotation.z=-.08+Math.sin(t*2.3)*.03; LV.g.position.y=-1.55+Math.sin(t*4.2)*.02;
+  JRG.position.z=PUSAT.z+tweng*.6; JRG.scale.setScalar(1+tweng*.01);
+  SPIRAL.geometry.setDrawRange(0, Math.floor(o.u*SPIR.n)*2);
+  /* dunia hidup */
+  DAUN.forEach(d=>{d.m.rotation.x=d.rx+nz(t*.6,d.b)*.05*d.goyang; d.m.rotation.z=d.rz+nz(t*.5,d.b+40)*.04*d.goyang;});
+  KABUT.forEach(k=>{k.sp.position.x=k.x0+t*k.v;});
+  DEBU0.forEach((d,i)=>{debuP[i*3]=d[0]+nz(t*.3,i)*1.5+t*.25; debuP[i*3+1]=d[1]+((t*.35*(.4+d[3]))%6)-3+nz(t*.2,i+9); debuP[i*3+2]=d[2];});
+  debuG.attributes.position.needsUpdate=true;
+  /* render 3D → pasca */
+  REN.setRenderTarget(RT); REN.render(S,CAM);
+  const ms=CAM.position.clone().add(MATAHARI.clone().multiplyScalar(500)); const sp=keLayar(ms);
+  const vis=sp[2]<1?clamp(1-Math.hypot(sp[0]/W-.5,sp[1]/H-.5)*.9):0;
+  const fy=1-(keLayar(V3(o.x,o.y,0))[1]/H);
+  pasca(new THREE.Vector2(sp[0]/W,1-sp[1]/H), vis, sh.tilt, fy, 0);
+  OX.setTransform(1,0,0,1,0,0); OX.globalAlpha=1; OX.drawImage(REN.domElement,0,0,W,H);
+  /* label larva (kata "larva") */
+  const pl=keLayar(LV.g.localToWorld(V3(-.35,-.05,0)));
+  label(OX,t,pl[0],pl[1],WAKTU.label,'larva tawon');
+  /* grain */
+  OX.globalAlpha=.06; OX.globalCompositeOperation='overlay';
+  const gi=GRAIN[Math.floor(t*60)%4]; for(let y=0;y<H;y+=256)for(let x=0;x<W;x+=256)OX.drawImage(gi,x,y);
+  OX.globalAlpha=1; OX.globalCompositeOperation='source-over';
+}
+LB.g.updateMatrixWorld(true);
+
+const SCENE = {dur:WAKTU.dur, frame, kata:KATA};
+window.SCENE = SCENE; window.__frame = t=>{frame(t); return true;};
