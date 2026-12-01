@@ -78,10 +78,11 @@ const WAKTU0={datang:.15,sengat:1.05,pergi:1.45,lirik:1.35,jariNaik:1.95,ragu:2.
   O:35.6,oKartu:36.95,oSilang:37.55,P:38.4,pCabut:38.85,pCentang:39.55,Q:40.95,qBengkak:41.3,qNapas:42.4,R:43.68,dur:46.4};
 /* jeda VO asli (tengah hening) — tiap jeda disisipi 1 dtk hening; potongan shot di tengah hening itu */
 const JEDA=[3.037,4.874,6.767,8.24,11.697,14.0,16.013,18.665,20.665,23.499,27.317,29.536,32.621,35.602,38.46,40.968,43.68];
-const geser=o=>o+JEDA.filter(j=>j<=o).length;
+const TAMBAH=0; /* detik hening tambahan per jeda (0 = jeda asli VO) */
+const geser=o=>o+TAMBAH*JEDA.filter(j=>j<=o).length;
 const AWAL_SHOT=['potB','potC','D','E','F','G','H','I','J','K','L','M','N','O','P','Q','R'];
 const WAKTU={};for(const k in WAKTU0)WAKTU[k]=geser(WAKTU0[k]);
-AWAL_SHOT.forEach((k,i)=>{WAKTU[k]=JEDA[i]+i+.5;});
+if(TAMBAH>0)AWAL_SHOT.forEach((k,i)=>{WAKTU[k]=JEDA[i]+i*TAMBAH+TAMBAH/2;});
 
 /* ==== [2] RENDERER & SCENE ==== */
 const REN=new THREE.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});
