@@ -390,7 +390,7 @@ function shot(t){
     return {id:'B',pos:v3(PB.x+lerp(.35,-.1,k),PB.y+lerp(1.05,.95,k),PB.z+lerp(1.9,1.65,k)),tgt:v3(PB.x,PB.y+.7,PB.z),fov:45,blur:7};}
   /* C: angle balik rendah dari kiri, crane naik sedikit */
   const k=E.io(seg(t,T.potC,T.dur));
-  return {id:'C',pos:v3(lerp(-1.05,-.9,k),lerp(.92,1.0,k),lerp(1.7,1.5,k)),tgt:v3(.22,lerp(1.52,1.56,k),0),fov:56,blur:3};}
+  return {id:'C',pos:v3(lerp(-1.05,-.9,k),lerp(.92,1.0,k),lerp(1.7,1.5,k)),tgt:v3(-.02,lerp(1.5,1.54,k),0),fov:56,blur:3};}
 function pasangKamera(t){
   const s=shot(t);cam.fov=s.fov;cam.updateProjectionMatrix();
   /* whip di sekitar potongan */
