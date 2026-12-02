@@ -10,7 +10,7 @@ gaya.md — Ketam Kenari (racikan)
 - Kamera: medium close-up, FOV 48, latar alam luas (pantai, laut, pulau, pohon kelapa), dolly pelan + goyang genggam
 - Cahaya: sore keemasan dari kiri-belakang, langit #3E6496 -> #F6C792, kabut #F0C9A0
 - Palet: pasir #E3C79C · laut #1B6F8A · daun #4E7D2C · ketam #D8573F/#A63A2C/#F2876A · garis #3A2516 · aksen #FFC94D
-- Font: Fredoka 700 (hanya onomatope "TOK!" "KRAK!")
+- Teks: TANPA teks sama sekali (permintaan user) — tanpa subtitle, tanpa onomatope
 - Subtitle: MATI (permintaan user). Transisi: potong langsung.
 - Tanda tangan gerak: ekspresi datar ketam + capit gepeng-mantul saat tumbukan, kamera bergetar kecil
 - Suara: VO user + efek pelan buatan sendiri (tanpa ElevenLabs) + ambience ombak
@@ -433,7 +433,6 @@ function shot(t){
         b.quaternion.copy(qa).slerp(qb,k);b.position.set(kp.x+sd*.2*k,kp.y+hop+(RK*.1)*k,kp.z+.04*k);});}
     blob.visible=true;blob.position.set(LOK_C.x,g+.012,LOK_C.z+.02);blob.scale.set(1,1,1);
     fokus=ps;blur=2.6;
-    for(const[th,teks,uk]of[[WAKTU.tok,'TOK!',120],[WAKTU.krak,'KRAK!',150]])if(t>th&&t<th+.5)efek2D.push({jenis:'teks',p:kp.clone(),teks,uk,k:t-th,rot:th===WAKTU.krak?-.12:.08});
     for(const th of[WAKTU.tok,WAKTU.krak])if(t>th&&t<th+.55)efek2D.push({jenis:'serpih',p:kp.clone(),k:t-th,benih:th*10,besar:th===WAKTU.krak});
     if(t>WAKTU.krak+.2)efek2D.push({jenis:'kilau',p:kp.clone().add(new THREE.Vector3(0,.12,0)),k:t-WAKTU.krak-.2});}
   else{const u=seg(t,WAKTU.D,WAKTU.dur),bt=BATU_D.position,top=bt.y+BATU_D.scale.y*.86;
