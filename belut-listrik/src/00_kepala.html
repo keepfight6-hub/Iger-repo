@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>Belut Listrik Loncat</title>
+<!--
+gaya.md — "Belut Listrik Loncat" (racikan: sejarah-3d + kartun-cutout)
+- Kamera: perspektif FOV 46, medium close-up setinggi permukaan air (±0,65 m), dolly pelan + goyang genggam, guncang kecil saat tumbukan/setrum
+- Dunia (3D sinematik): kolam lumpur padang llanos Venezuela saat fajar; palem moriche, ilalang, hutan galeri di cakrawala, kabut berlapis
+- Cahaya: matahari rendah dari kiri-belakang (backlight), hangat; bloom, split-tone teal/jingga, tilt-shift, vinyet, grain halus
+- Palet: langit #6F98B4→#F2B987→#FFD9A8 · kabut #E2B48C · air lumpur #4A4630/#6B6440 · rumput #7E8A45 · aksen listrik #FFE45C + #9FE8FF
+- Tokoh (2D cutout): garis #3A2516 tebal, cel 1 tingkat, mata titik, ekspresi deadpan, rim light hangat dari matahari
+  belut #5B6247 perut #E8914A · kaiman #6F9A4E bayangan #557A3A
+- Teks: TANPA subtitle, tanpa teks layar
+- Tanda tangan gerak: belut loncat melengkung (badan mengikuti kepala), nempel dagu, setrum zig-zag + kilat rangka kartun
+- Transisi: potong langsung
+- Suara: VO user; SFX pelan disintesis sendiri (tanpa ElevenLabs)
+-->
+<style>
+html,body{margin:0;height:100%;background:#0d0f12;overflow:hidden;font-family:system-ui,sans-serif}
+#wrap{position:absolute;inset:0 0 56px 0;display:flex;align-items:center;justify-content:center}
+#v{height:100%;max-width:100%;aspect-ratio:9/16;background:#000}
+#bar{position:absolute;left:0;right:0;bottom:0;height:56px;display:flex;gap:6px;align-items:center;padding:0 8px;background:#15181d;box-sizing:border-box}
+#bar button{background:#2a3038;color:#fff;border:0;border-radius:8px;padding:8px 10px;font-size:14px}
+#pos{flex:1}
+#tm{color:#cfd6de;font-size:12px;min-width:64px;text-align:right}
+body.fs #bar{display:none} body.fs #wrap{inset:0}
+#err{position:absolute;top:8px;left:8px;right:8px;background:#b3261e;color:#fff;padding:10px;font:12px monospace;white-space:pre-wrap;display:none;z-index:9}
+#sheet{position:absolute;inset:0 0 56px 0;background:#0d0f12;display:none;grid-template-columns:repeat(5,1fr);gap:6px;padding:8px;box-sizing:border-box;overflow:auto;align-content:center}
+#sheet div{flex:1;display:flex;flex-direction:column;align-items:center;color:#cfd6de;font-size:12px;gap:4px;max-height:100%}
+#sheet canvas{width:100%;aspect-ratio:9/16}
+</style>
+</head>
+<body>
+<div id="wrap"><canvas id="v" width="1080" height="1920"></canvas></div>
+<div id="sheet"></div>
+<div id="bar">
+  <button id="play">▶ Putar</button>
+  <input id="pos" type="range" min="0" max="1000" value="0">
+  <span id="tm">0.00</span>
+  <button id="lembar">Lembar</button>
+  <button id="full">⛶</button>
+</div>
+<div id="err"></div>
+<audio id="vo" src="audio.mp3" preload="auto"></audio>
+<script>
+window.onerror=(m,s,l,c,e)=>{const b=document.getElementById('err');b.style.display='block';b.textContent+='ERROR: '+m+' (baris '+l+')\n'+(e&&e.stack?e.stack:'')+'\n';};
+window.addEventListener('unhandledrejection',e=>window.onerror(String(e.reason),'',0,0,e.reason));
+</script>
+<script src="three.min.js"></script>
+<script>
